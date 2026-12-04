@@ -23,7 +23,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const [
     salesAll, sales30, salesPrev, ordersAll, orders30, ordersPrev, custAll, cust30, custPrev,
     rxPending, rx30, rxPrev, toFulfil, stockProducts, abandoned, failAll, fail30, failPrev,
-    statusGroups, paidOrders, paidItems, recentCount, recent, lowCount, lowStock,
+    statusGroups, paidOrders, paidItems, recent, lowCount, lowStock,
   ] = await Promise.all([
     prisma.order.aggregate({ where: { paymentStatus: "paid" }, _sum: { total: true } }),
     prisma.order.aggregate({ where: { paidAt: { gte: d30 } }, _sum: { total: true } }),
@@ -49,7 +49,6 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       where: { order: { paymentStatus: "paid", paidAt: { gte: new Date(now - 183 * DAY) } } },
       select: { price: true, qty: true, order: { select: { paidAt: true } }, product: { select: { categories: { select: { category: { select: { id: true, name: true, parentId: true } } } } } } },
     }),
-    prisma.order.count(),
     prisma.order.findMany({ orderBy: { createdAt: "desc" }, skip: (orderPage - 1) * 5, take: 5, include: { _count: { select: { items: true } } } }),
     prisma.product.count({ where: lowStockWhere }),
     prisma.product.findMany({
@@ -198,7 +197,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
             </tbody>
           </table>
         </div>
-        <AdminPagination base="/admin" params={{ sp: sp.sp }} page={orderPage} pages={Math.ceil(recentCount / 5)} param="op" />
+        <AdminPagination base="/admin" params={{ sp: sp.sp }} page={orderPage} pages={Math.ceil(ordersAll / 5)} param="op" />
       </Panel>
 
       <Panel title="Stock Update" action={<Link href="/admin/inventory" className="text-sm font-semibold text-[#a10fe4]">Manage inventory</Link>}>

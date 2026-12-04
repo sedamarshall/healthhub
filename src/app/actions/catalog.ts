@@ -2,7 +2,7 @@
 
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
-import { cardInclude, reviveProducts, TAGS, visible } from "@/lib/catalog";
+import { cardSelect, reviveProducts, TAGS, visible } from "@/lib/catalog";
 
 const load = unstable_cache(
   async (slug: string) => {
@@ -10,7 +10,7 @@ const load = unstable_cache(
     if (!cat) return [];
     return prisma.product.findMany({
       where: { ...visible, stockStatus: { not: "out_of_stock" }, images: { some: {} }, categories: { some: { categoryId: cat.id } } },
-      include: cardInclude,
+      select: cardSelect,
       orderBy: { stockQty: "desc" },
       take: 12,
     });

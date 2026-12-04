@@ -46,9 +46,13 @@ export default async function ContentPage({ params }: Props) {
             <section key={r.id}>
               {rows.length > 1 && <h2 className="mb-3 font-heading text-2xl font-bold">{r.title}</h2>}
               <div className="prose-hh !text-muted" dangerouslySetInnerHTML={{ __html: r.content }} />
-              <p className="mt-4 text-xs text-faint">Last updated {r.updatedAt.toLocaleDateString("en-KE", { dateStyle: "long" })}</p>
             </section>
           ))}
+          {rows.length === 0 && <p className="text-muted">This page hasn&apos;t been written yet.</p>}
+          {/* One date for the whole page: the most recent change to any of its sections. */}
+          {rows.length > 0 && (
+            <p className="text-xs text-faint">Last updated {new Date(Math.max(...rows.map((r) => r.updatedAt.getTime()))).toLocaleDateString("en-KE", { dateStyle: "long" })}</p>
+          )}
         </div>
       )}
     </div>

@@ -23,6 +23,9 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Lets a production test build live next to a running `next dev` without the two overwriting each
+  // other's files (NEXT_DIST_DIR=.next-audit). Unset everywhere else, including the live server.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   images: {
     formats: ["image/webp"],
     minimumCacheTTL: 31536000,

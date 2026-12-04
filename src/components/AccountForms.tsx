@@ -21,6 +21,7 @@ export function ProfileForm({ name, email, phone }: { name: string; email: strin
         <Field label="Full name" name="name" required defaultValue={name} autoComplete="name" />
         <Field label="Phone number" name="phone" type="tel" required defaultValue={phone} autoComplete="tel" />
         <Field label="Email address" name="email" type="email" required defaultValue={email} autoComplete="email" className="sm:col-span-2" />
+        <Field label="Current password (only to change your email)" name="currentPassword" type="password" autoComplete="current-password" className="sm:col-span-2" />
       </div>
       <Msg s={s} />
       <button disabled={pending} className={btn}>{pending ? "Saving…" : "Save Changes"}</button>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { requireStaff } from "@/lib/auth";
 import { orderStatusLabel } from "@/lib/config";
 import { isPickup } from "@/lib/mail";
 import { kes } from "@/lib/utils";
@@ -16,6 +17,7 @@ import { Badge, OrderBadge, PayOutline } from "../../ui/widgets";
 export const metadata = { title: "Order Details" };
 
 export default async function AdminOrder({ params }: { params: Promise<{ id: string }> }) {
+  const me = await requireStaff();
   const order = await prisma.order.findUnique({
     where: { id: Number((await params).id) },
     include: {
@@ -29,7 +31,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
   if (!order) notFound();
   const pickup = isPickup(order);
   const next = await nextStatuses(order.status);
-  const canMarkPaid = order.status === "pending_payment" && order.paymentStatus !== "paid";
+  const canMarkPaid = me.role === "admin" && order.status === "pending_payment" && order.paymentStatus !== "paid";
   const refundedSoFar = order.refunds.filter((r) => r.status !== "rejected").reduce((a, r) => a + r.amount, 0);
 
   return (

@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getCategoryDirectory, searchScore, searchWhere, visible } from "@/lib/catalog";
 import { canPurchase, effectivePrice } from "@/lib/utils";
+import { allow, clientIp } from "@/lib/ratelimit";
 
 /** Terms shown as "Popular searches" before the shopper types. */
 const POPULAR_SEARCHES = ["Panadol", "Vitamin C", "Multivitamin", "Sunscreen", "Face mask", "Hand sanitizer", "Blood pressure monitor", "Diabetes test strips", "Baby formula", "Cough syrup"];
@@ -38,6 +39,8 @@ export type SearchCard = ReturnType<typeof card>;
  */
 export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 80);
+  // Typing fires a request every ~200 ms, so this is generous for people and tight for scripts.
+  if (q.length >= 2 && !(await allow(`search:${await clientIp()}`, 90, 60_000))) return NextResponse.json({ total: 0, items: [], limited: true }, { status: 429 });
   const headers = { "Cache-Control": q ? "private, max-age=30" : "public, max-age=300" };
 
   if (q.length < 2) {
@@ -59,12 +62,15 @@ export async function GET(req: NextRequest) {
     where = searchWhere(q, { categories: true });
     total = await prisma.product.count({ where });
   }
-  const rows = total ? await prisma.product.findMany({ where, include, take: 300 }) : [];
+  // Rank on just the columns that matter, then load full cards for the best 30 only.
   // Best matches first ("Vitamin C ..." before "... with vitamin C"), things you can buy before out of stock.
-  const items = rows
-    .map((p) => ({ p, score: searchScore(p, q) + (canPurchase(p) ? 25 : 0) + (p.featured ? 3 : 0) }))
+  const rows = total ? await prisma.product.findMany({ where, select: { id: true, name: true, brand: true, featured: true, status: true, stockStatus: true, stockQty: true, price: true }, take: 400 }) : [];
+  const top = rows
+    .map((p) => ({ id: p.id, score: searchScore(p, q) + (canPurchase(p) ? 25 : 0) + (p.featured ? 3 : 0) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 30)
-    .map(({ p }) => card(p));
+    .map((r) => r.id);
+  const full = top.length ? await prisma.product.findMany({ where: { id: { in: top } }, include }) : [];
+  const items = top.map((id) => full.find((p) => p.id === id)).filter((p): p is Row => !!p).map(card);
   return NextResponse.json({ total, items }, { headers });
 }

@@ -7,12 +7,13 @@ import { useRouter } from "next/navigation";
 import { addToCart } from "@/app/actions/cart";
 import type { SearchCard } from "@/app/api/search/route";
 import { CloseIcon, SearchIcon } from "./Icons";
+import { lockScroll } from "@/lib/scroll-lock";
+import { kes } from "@/lib/utils";
 
 type Start = { popularSearches: string[]; categories: { name: string; slug: string; image: string | null; count: number }[]; products: SearchCard[] };
 type Results = { total: number; items: SearchCard[] };
 
 const RECENT_KEY = "hh_recent_searches";
-const kes = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
 
 function readRecent(): string[] {
   try {
@@ -52,17 +53,20 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
   const list = useRef<HTMLDivElement>(null);
   const term = q.trim();
 
-  // Open: focus, lock page scroll, load the "before typing" content once.
+  // Open: focus, lock page scroll (once per opening, not again when the suggestions arrive).
   useEffect(() => {
     if (!open) return;
     setQ((v) => v || initial);
     setRecent(readRecent());
     const t = setTimeout(() => input.current?.focus(), 30);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    if (!start) fetch("/api/search").then((r) => r.json()).then(setStart).catch(() => {});
-    return () => { clearTimeout(t); document.body.style.overflow = prev; };
-  }, [open, initial, start]);
+    const unlock = lockScroll();
+    return () => { clearTimeout(t); unlock(); };
+  }, [open, initial]);
+
+  // The "before typing" content is loaded once.
+  useEffect(() => {
+    if (open && !start) fetch("/api/search").then((r) => r.json()).then(setStart).catch(() => {});
+  }, [open, start]);
 
   // Live results while typing (debounced; stale requests cancelled).
   useEffect(() => {

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { canPayOrder } from "@/lib/orders";
 import { IPAY, checkoutFields, ipayConfigured, ipaySimulated } from "@/lib/ipay";
+import { allow, clientIp } from "@/lib/ratelimit";
 
 async function loadPayableOrder(number: string, token: string) {
   const order = await prisma.order.findUnique({ where: { number } });
@@ -24,6 +25,10 @@ export async function payWithIpay(number: string, token: string): Promise<IpaySt
   if (!order) return { ok: false, message: "Order not found" };
   if (!canPayOrder(order)) return { ok: false, message: "This order can't be paid right now." };
   if (!ipayConfigured() && !ipaySimulated()) return { ok: false, message: "Online payment isn't set up yet. Please call us to pay." };
+  // Each click creates a payment reference; cap them so one order can't be opened for payment dozens of times.
+  if (!(await allow(`pay:${order.id}`, 8, 30 * 60_000)) || !(await allow(`pay:${await clientIp()}`, 20, 30 * 60_000))) {
+    return { ok: false, message: "Too many payment attempts. Please wait a few minutes, or call us to pay." };
+  }
 
   const reference = `${order.number}-${randomBytes(3).toString("hex").toUpperCase()}`;
   await prisma.payment.create({ data: { orderId: order.id, provider: "ipay", amount: order.total, reference, phone: order.phone } });

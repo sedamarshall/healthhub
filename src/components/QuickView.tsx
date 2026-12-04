@@ -7,6 +7,8 @@ import Link from "next/link";
 import { AddToCartButton } from "./AddToCart";
 import { WishlistButton } from "./Wishlist";
 import { CloseIcon } from "./Icons";
+import { lockScroll } from "@/lib/scroll-lock";
+import { kes } from "@/lib/utils";
 
 type QV = {
   id: number; slug: string; name: string; brand: string | null; sku: string; price: number; was: number | null; saleEndsAt: string | null;
@@ -14,7 +16,6 @@ type QV = {
   ratingAvg: number; ratingCount: number; available: boolean; stockStatus: string; stockQty: number | null; max: number; rx: boolean;
 };
 
-const kes = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
 const cache = new Map<string, Promise<QV>>();
 /** Fetch once per product (hovering the button warms it up so the window opens instantly). */
 const load = (slug: string) => {
@@ -55,21 +56,24 @@ function QuickViewModal({ slug, onClose }: { slug: string; onClose: () => void }
 
   const step = useCallback((d: number) => setImg((i) => (p && p.images.length > 1 ? (i + d + p.images.length) % p.images.length : 0)), [p]);
 
-  // Esc closes, ←/→ change photo; lock the page behind; put focus inside, give it back on close.
+  // Once, on open: lock the page behind, put focus inside; on close give focus back to the button.
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     closeBtn.current?.focus();
+    return () => { unlock(); before?.focus?.(); };
+  }, []);
+
+  // Esc closes, ←/→ change photo.
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT") return;
+      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
       if (e.key === "ArrowRight") step(1);
       if (e.key === "ArrowLeft") step(-1);
     };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; before?.focus?.(); };
+    return () => window.removeEventListener("keydown", onKey);
   }, [onClose, step]);
 
   const url = typeof window !== "undefined" && p ? `${window.location.origin}/p/${p.slug}` : "";

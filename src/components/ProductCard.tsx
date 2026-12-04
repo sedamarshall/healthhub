@@ -6,10 +6,8 @@ import { AddToCartButton } from "./AddToCart";
 import { WishlistButton } from "./Wishlist";
 import { RailArrows } from "./RailArrows";
 import { ViewHi } from "./Hi";
-import { ChevronLeft, ChevronRight } from "./Icons";
 import { QuickViewButton } from "./QuickView";
 
-export { ChevronLeft, ChevronRight };
 
 export function Stars({ value, size = 16 }: { value: number; size?: number; className?: string }) {
   const pct = Math.max(0, Math.min(100, (value / 5) * 100));
@@ -121,10 +119,11 @@ export function ProductCard({ p, priority }: { p: CardProduct; priority?: boolea
 }
 
 /** Grid: 2 per row on phones and tablets, 3 on laptops, 6 on wide screens (12px gaps on phones, 24px from sm). */
-export function ProductGrid({ products, cols = "md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6" }: { products: CardProduct[]; cols?: string }) {
+/** priorityCount: preload the first N images. Only for grids at the top of a page (category, search): elsewhere they would compete with the real first image. */
+export function ProductGrid({ products, cols = "md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6", priorityCount = 0 }: { products: CardProduct[]; cols?: string; priorityCount?: number }) {
   return (
     <div className={`grid grid-cols-2 gap-3 sm:gap-6 ${cols}`}>
-      {products.map((p, i) => <ProductCard key={p.id} p={p} priority={i < 3} />)}
+      {products.map((p, i) => <ProductCard key={p.id} p={p} priority={i < priorityCount} />)}
     </div>
   );
 }

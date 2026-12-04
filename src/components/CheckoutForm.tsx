@@ -7,6 +7,7 @@ import { placeOrder, type CheckoutState } from "@/app/actions/checkout";
 import { login, type AuthState } from "@/app/actions/auth";
 import { Field, FieldArea, FieldSelect } from "./Field";
 import { Turnstile } from "@/components/Turnstile";
+import { kes } from "@/lib/utils";
 
 type Zone = { id: string; group: string; title: string; note: string; fee: number; freeOver: boolean; needsAddress: boolean };
 type Line = { id: number; name: string; qty: number; unit: string; was?: string; image?: string; rx: boolean };
@@ -128,7 +129,6 @@ export function CheckoutForm({
   const z: Zone = zones.find((x) => x.id === zone) ?? zones[0] ?? { id: "", group: "", title: "No delivery option", note: "", fee: 0, freeOver: false, needsAddress: true };
   const priceOf = (x: Zone) => (x.fee > 0 && x.freeOver && freeOver > 0 && subtotal - discount >= freeOver ? 0 : x.fee);
   const fee = priceOf(z);
-  const fmt = (n: number) => "KES " + n.toLocaleString("en-KE");
   const groups = zones.reduce<{ name: string; items: Zone[] }[]>((acc, x) => {
     const g = acc.find((a) => a.name === x.group);
     if (g) g.items.push(x); else acc.push({ name: x.group, items: [x] });
@@ -252,7 +252,7 @@ export function CheckoutForm({
           </div>
 
           <div data-step="4">
-            <Step n={4} title="Delivery Method" current={step === 4} done={done(4)} onEdit={() => edit(4)} summary={`${z.title} · ${fee === 0 ? (z.fee === 0 ? fmt(0) : "Free") : fmt(fee)}`}>
+            <Step n={4} title="Delivery Method" current={step === 4} done={done(4)} onEdit={() => edit(4)} summary={`${z.title} · ${fee === 0 ? (z.fee === 0 ? kes(0) : "Free") : kes(fee)}`}>
               <p className="mb-4 text-sm text-muted">Please select the preferred shipping method to use on this order.</p>
               {zones.length === 0 && <p className="rounded-xl bg-accent-soft p-3 text-sm">Delivery isn&apos;t available online right now. Please call us to complete your order.</p>}
               <div className="grid gap-5">
@@ -263,7 +263,7 @@ export function CheckoutForm({
                       {g.items.map((x) => (
                         <label key={x.id} className={option}>
                           <Choice name="zone" value={x.id} required checked={zone === x.id} onChange={() => setZone(x.id)} />
-                          <span className="flex-1">{x.title} - {priceOf(x) === 0 && x.fee > 0 ? "Free" : fmt(priceOf(x))}{x.note && <span className="text-sm text-muted"> · {x.note}</span>}</span>
+                          <span className="flex-1">{x.title} - {priceOf(x) === 0 && x.fee > 0 ? "Free" : kes(priceOf(x))}{x.note && <span className="text-sm text-muted"> · {x.note}</span>}</span>
                         </label>
                       ))}
                     </div>
@@ -325,10 +325,10 @@ export function CheckoutForm({
                     ))}
                   </tbody>
                   <tfoot className="border-t border-line text-right">
-                    <tr><td colSpan={2} className="py-2 pr-3 text-muted">Sub-Total:</td><td className="px-3 font-semibold">{fmt(subtotal)}</td></tr>
-                    {discount > 0 && <tr><td colSpan={2} className="py-2 pr-3 text-muted">Coupon ({couponCode}):</td><td className="px-3 font-semibold text-sale">−{fmt(discount)}</td></tr>}
-                    <tr><td colSpan={2} className="py-2 pr-3 text-muted">{z.title}:</td><td className="px-3 font-semibold">{fmt(fee)}</td></tr>
-                    <tr className="text-base"><td colSpan={2} className="py-3 pr-3 font-bold">Total:</td><td className="px-3 font-bold">{fmt(subtotal - discount + fee)}</td></tr>
+                    <tr><td colSpan={2} className="py-2 pr-3 text-muted">Sub-Total:</td><td className="px-3 font-semibold">{kes(subtotal)}</td></tr>
+                    {discount > 0 && <tr><td colSpan={2} className="py-2 pr-3 text-muted">Coupon ({couponCode}):</td><td className="px-3 font-semibold text-sale">−{kes(discount)}</td></tr>}
+                    <tr><td colSpan={2} className="py-2 pr-3 text-muted">{z.title}:</td><td className="px-3 font-semibold">{kes(fee)}</td></tr>
+                    <tr className="text-base"><td colSpan={2} className="py-3 pr-3 font-bold">Total:</td><td className="px-3 font-bold">{kes(subtotal - discount + fee)}</td></tr>
                   </tfoot>
                 </table>
               </div>
@@ -373,13 +373,13 @@ export function CheckoutForm({
             {couponSlot}
             <div>
               <div className="flex flex-col gap-y-4 border-b border-line pb-4 text-base">
-                <div className="flex justify-between"><span className="text-muted">Sub-Total</span><span className="font-semibold text-ink">{fmt(subtotal)}</span></div>
-                {discount > 0 && <div className="flex justify-between"><span className="text-muted">Discount ({couponCode})</span><span className="font-semibold text-sale">−{fmt(discount)}</span></div>}
-                <div className="flex justify-between gap-3"><span className="text-muted">Shipment <span className="text-sm">({z.title})</span></span><span className="font-semibold text-ink">{fee === 0 ? (z.fee === 0 ? fmt(0) : "Free") : fmt(fee)}</span></div>
+                <div className="flex justify-between"><span className="text-muted">Sub-Total</span><span className="font-semibold text-ink">{kes(subtotal)}</span></div>
+                {discount > 0 && <div className="flex justify-between"><span className="text-muted">Discount ({couponCode})</span><span className="font-semibold text-sale">−{kes(discount)}</span></div>}
+                <div className="flex justify-between gap-3"><span className="text-muted">Shipment <span className="text-sm">({z.title})</span></span><span className="font-semibold text-ink">{fee === 0 ? (z.fee === 0 ? kes(0) : "Free") : kes(fee)}</span></div>
               </div>
               <div className="flex justify-between pt-4">
                 <h6 className="text-lg font-bold text-ink">Total</h6>
-                <h6 className="text-lg font-bold text-ink">{fmt(subtotal - discount + fee)}</h6>
+                <h6 className="text-lg font-bold text-ink">{kes(subtotal - discount + fee)}</h6>
               </div>
             </div>
           </div>

@@ -1,10 +1,16 @@
 import "server-only";
 import { prisma } from "./db";
-import { notifyOrder } from "./notify";
+import { notifyOrder, notifyStaffAttention } from "./notify";
+
+/** Add a line to an order's notes (staff see them on the order page). */
+const withNote = (notes: string | null, note: string) => (notes ? `${notes}\n${note}` : note);
 
 /**
  * Mark a payment (and its order) as paid. Idempotent: callbacks can arrive more than once.
  * Stock is deducted here, in the same transaction.
+ * Only an order still waiting for payment moves on to Processing. A payment for an order that was
+ * cancelled meanwhile, or a second payment for an already paid order, is recorded and flagged for a
+ * refund instead of silently reopening the order or being ignored.
  */
 export async function markPaymentPaid(reference: string, info: { receipt?: string | null; amount?: number | null; message?: string; raw?: unknown }) {
   const result = await prisma.$transaction(async (tx) => {
@@ -20,14 +26,28 @@ export async function markPaymentPaid(reference: string, info: { receipt?: strin
       data: { status: "paid", receipt: info.receipt ?? null, message: info.message ?? null, raw: JSON.stringify(info.raw ?? null) },
     });
     const order = payment.order;
-    if (order.paymentStatus === "paid") return { ok: true, already: true };
-    // A paid order goes straight to Processing (ready to be packed).
-    await tx.order.update({ where: { id: order.id }, data: { paymentStatus: "paid", status: "processing", paidAt: new Date() } });
+    const ref = `${reference}${info.receipt ? `, receipt ${info.receipt}` : ""}`;
+
+    if (order.paymentStatus === "paid") {
+      const note = `⚠ Paid twice: a second payment (${ref}) came in for this already-paid order. Refund it.`;
+      await tx.order.update({ where: { id: order.id }, data: { notes: withNote(order.notes, note) } });
+      return { ok: true, attention: { orderId: order.id, note } };
+    }
+    if (order.status !== "pending_payment") {
+      // e.g. staff cancelled the order while the customer was still on the iPay page
+      const note = `⚠ Payment received after the order was ${order.status === "cancelled" ? "cancelled" : `moved to "${order.status}"`} (${ref}). Refund the customer or reopen the order.`;
+      await tx.order.update({ where: { id: order.id }, data: { paymentStatus: "paid", paidAt: new Date(), notes: withNote(order.notes, note) } });
+      return { ok: true, attention: { orderId: order.id, note } };
+    }
+
+    // The normal case: the order is paid and goes straight to Processing (ready to be packed).
+    const moved = await tx.order.updateMany({ where: { id: order.id, status: "pending_payment", paymentStatus: { not: "paid" } }, data: { paymentStatus: "paid", status: "processing", paidAt: new Date() } });
+    if (!moved.count) return { ok: true, already: true }; // another callback got here first
     if (order.couponCode) await tx.coupon.updateMany({ where: { code: order.couponCode }, data: { used: { increment: 1 } } });
     const short: string[] = [];
     for (const item of order.items) {
       if (!item.productId) continue;
-      const product = await tx.product.findUnique({ where: { id: item.productId } });
+      const product = await tx.product.findUnique({ where: { id: item.productId }, select: { id: true, name: true, stockQty: true, stockStatus: true } });
       if (!product) continue;
       // Two customers can pay for the last unit at the same time: the payment still counts, but flag the order.
       if (product.stockStatus === "in_stock" && product.stockQty < item.qty) short.push(`${product.name} (needed ${item.qty}, had ${product.stockQty})`);
@@ -40,32 +60,37 @@ export async function markPaymentPaid(reference: string, info: { receipt?: strin
     }
     if (short.length) {
       const note = `⚠ Not enough stock when paid: ${short.join("; ")}. Restock or contact the customer.`;
-      await tx.order.update({ where: { id: order.id }, data: { notes: order.notes ? `${order.notes}
-${note}` : note } });
+      await tx.order.update({ where: { id: order.id }, data: { notes: withNote(order.notes, note) } });
     }
     return { ok: true, orderId: order.id };
   });
   if ("orderId" in result && result.orderId) notifyOrder(result.orderId, "paid");
+  if ("attention" in result && result.attention) notifyStaffAttention(result.attention.orderId, result.attention.note);
   return result;
 }
 
 export async function markPaymentFailed(reference: string, message: string, raw?: unknown) {
-  const payment = await prisma.payment.findUnique({ where: { reference } });
-  if (!payment || payment.status !== "pending") return;
-  await prisma.payment.update({ where: { id: payment.id }, data: { status: "failed", message, raw: JSON.stringify(raw ?? null) } });
-  const changed = await prisma.order.updateMany({ where: { id: payment.orderId, paymentStatus: "pending" }, data: { paymentStatus: "failed" } });
-  if (changed.count) notifyOrder(payment.orderId, "payment_failed", { note: message });
+  const orderId = await prisma.$transaction(async (tx) => {
+    const payment = await tx.payment.findUnique({ where: { reference } });
+    if (!payment || payment.status !== "pending") return null;
+    await tx.payment.update({ where: { id: payment.id }, data: { status: "failed", message, raw: JSON.stringify(raw ?? null) } });
+    const r = await tx.order.updateMany({ where: { id: payment.orderId, paymentStatus: "pending" }, data: { paymentStatus: "failed" } });
+    return r.count ? payment.orderId : null;
+  });
+  if (orderId) notifyOrder(orderId, "payment_failed", { note: message });
 }
 
-/** Put stock back when a paid order is cancelled. */
+/** Put stock back when a paid order is cancelled (all items or none). */
 export async function restockOrder(orderId: number, userEmail: string) {
-  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
-  if (!order || order.paymentStatus !== "paid") return;
-  for (const item of order.items) {
-    if (!item.productId) continue;
-    await prisma.product.update({ where: { id: item.productId }, data: { stockQty: { increment: item.qty } } });
-    await prisma.stockMovement.create({ data: { productId: item.productId, delta: item.qty, reason: "cancel", orderId, userEmail } });
-  }
+  await prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
+    if (!order || order.paymentStatus !== "paid") return;
+    for (const item of order.items) {
+      if (!item.productId) continue;
+      await tx.product.update({ where: { id: item.productId }, data: { stockQty: { increment: item.qty } } });
+      await tx.stockMovement.create({ data: { productId: item.productId, delta: item.qty, reason: "cancel", orderId, userEmail } });
+    }
+  });
 }
 
 export function canPayOrder(o: { status: string; paymentStatus: string; rxStatus: string }) {

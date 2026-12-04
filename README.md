@@ -46,6 +46,23 @@ The setup created a local test admin. Its login is in `.env` as `DEV_ADMIN_EMAIL
 
 With `IPAY_VENDOR_ID` and `IPAY_HASH_KEY` empty, and only outside production, "Pay with iPay" opens a local test page with "simulate successful payment" and "simulate cancelled payment" buttons. This is switched off automatically when `NODE_ENV=production`.
 
+## Checks before deploying
+
+| Command | What it checks |
+|---|---|
+| `npm run typecheck` | TypeScript, whole project |
+| `npm run lint` | ESLint with Next.js' recommended rules (also runs during `npm run build`) |
+| `npm test` | Unit tests (`tests/unit`): redirect safety, session tokens, upload type checks, prices and sale dates, stock rules, phone numbers, search filtering and ranking, scroll lock |
+| `npm run test:e2e` | Against a running build (`E2E_BASE`, default `http://localhost:3002`), see `tests/e2e/site.test.ts`. Covers page loads, access control (guest / forged / stale / demoted sessions), security headers, search abuse, and what the public APIs reveal. `tests/e2e/payments.test.ts` replays payment edge cases on the local database (normal, repeated callback, short, paid after cancel, paid twice, failed, restock) and cleans up after itself. |
+
+To build and test next to a running `npm run dev` without the two clashing:
+
+```bash
+NEXT_DIST_DIR=.next-audit npm run build
+NEXT_DIST_DIR=.next-audit npx next start -p 3002
+E2E_BASE=http://localhost:3002 npm run test:e2e
+```
+
 ## Data notes
 
 | Item | What the import does |

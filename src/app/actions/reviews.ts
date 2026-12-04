@@ -34,9 +34,8 @@ export async function submitReview(_p: ReviewState, f: FormData): Promise<Review
   const dup = await prisma.review.findFirst({ where: { productId: d.productId, OR: [{ email }, ...(s ? [{ userId: s.uid }] : [])] } });
   if (dup) return { error: "You've already reviewed this product." };
 
-  const bought = await prisma.orderItem.count({
-    where: { productId: d.productId, order: { paymentStatus: "paid", OR: [{ email }, ...(s ? [{ userId: s.uid }] : [])] } },
-  });
+  // Verified purchase only for the signed-in buyer's own orders (anyone can type someone else's email).
+  const bought = s ? await prisma.orderItem.count({ where: { productId: d.productId, order: { paymentStatus: "paid", userId: s.uid } } }) : 0;
   const verified = bought > 0;
   const autoPublish = verified && !!s;
   await prisma.review.create({

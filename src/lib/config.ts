@@ -6,7 +6,6 @@ export const STORE = {
   appUrl: process.env.APP_URL || "http://localhost:3000",
 };
 
-export const DELIVERY_SLOTS = ["08:00 AM – 11:00 AM", "11:00 AM – 02:00 PM", "02:00 PM – 04:00 PM", "04:00 PM – 06:00 PM"];
 export const ADDRESS_TYPES = ["Home Address", "Office Address", "Others"];
 
 export const ORDER_STATUS_LABEL: Record<string, string> = {

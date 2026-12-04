@@ -16,3 +16,4 @@ data/images-original/
 .env*.local
 backups/
 deploy-upload/
+.next-audit/

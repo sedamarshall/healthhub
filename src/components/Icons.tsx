@@ -16,9 +16,6 @@ export const SearchIcon = ({ className }: P) => (
 export const CartIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6.2" /><circle cx="10" cy="20" r="1.3" /><circle cx="17" cy="20" r="1.3" /></svg>
 );
-export const UserIcon = ({ className }: P) => (
-  <svg {...base(className)}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
-);
 export const MenuIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="M4 6h16M4 12h16M4 18h16" /></svg>
 );
@@ -63,9 +60,6 @@ export const PinIcon = ({ className }: P) => (
 );
 export const HomeIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" /></svg>
-);
-export const ClockIcon = ({ className }: P) => (
-  <svg {...base(className)}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
 );
 export const ChevronLeft = ({ className }: P) => (
   <svg {...base(className ?? "h-4 w-4")}><path d="m15 6-6 6 6 6" /></svg>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Breadcrumbs } from "@/components/Listing";
 import { TrackOrderForm } from "@/components/TrackOrderForm";
 
@@ -12,7 +13,7 @@ export default function TrackOrderPage() {
         <h1 className="bg-well px-6 py-4 font-heading text-xl font-bold">My Orders: track an order</h1>
         <TrackOrderForm />
         <p className="border-t border-line px-6 py-4 text-center text-sm text-muted sm:px-8">
-          Have an account? <a href="/login?next=%2Faccount%3Ftab%3Dorders" className="font-semibold text-brand-600">Log in</a> to see all your orders.
+          Have an account? <Link href="/login?next=%2Faccount%3Ftab%3Dorders" className="font-semibold text-brand-600">Log in</Link> to see all your orders.
         </p>
       </div>
     </div>

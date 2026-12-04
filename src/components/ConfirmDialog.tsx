@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { lockScroll } from "@/lib/scroll-lock";
 
 export type ConfirmTone = "danger" | "warning" | "success" | "default";
 export type ConfirmOptions = {
@@ -92,12 +93,11 @@ export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
     const host = document.createElement("div");
     document.body.appendChild(host);
     const root = createRoot(host);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     const done = (ok: boolean) => {
       root.unmount();
       host.remove();
-      document.body.style.overflow = prevOverflow;
+      unlock();
       resolve(ok);
     };
     root.render(<Dialog opts={opts} onClose={done} />);

@@ -35,7 +35,8 @@ export async function sendMessage(_p: MsgState, f: FormData): Promise<MsgState> 
   if (d.orderId) {
     const s = await getSession();
     const o = await prisma.order.findUnique({ where: { id: d.orderId }, select: { email: true, userId: true } });
-    if (o && ((s && o.userId === s.uid) || o.email.toLowerCase() === d.email.toLowerCase())) orderId = d.orderId;
+    // Signed in: must be your order. Guest: only a guest order placed with the same email.
+    if (o && (s ? o.userId === s.uid : !o.userId && o.email.toLowerCase() === d.email.toLowerCase())) orderId = d.orderId;
   }
   await prisma.message.create({ data: { kind: d.kind, name: d.name, email: d.email.toLowerCase(), phone: d.phone || null, subject: d.subject || null, body: d.body, orderId } });
   const s = await getSettings();

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { MultiplicationSignIcon } from "@hugeicons/core-free-icons";
+import { lockScroll } from "@/lib/scroll-lock";
 
 /**
  * Right-hand floating panel like the reference shop's cart / log-in sidebars:
@@ -35,11 +36,10 @@ export function SidePanel({ open, onClose, width = "max-w-[600px]", label, child
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     document.addEventListener("keydown", onKey);
     panel.current?.focus();
-    return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
+    return () => { unlock(); document.removeEventListener("keydown", onKey); };
   }, [open, onClose]);
 
   if (!mounted) return null;

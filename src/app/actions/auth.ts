@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { checkPassword, clearSession, hashPassword, needsRehash, setSession } from "@/lib/auth";
 import { normalizeKenyanPhone } from "@/lib/utils";
+import { safeNext } from "@/lib/safe-redirect";
 import { linkCartToUser } from "@/lib/cart";
 import { allow, clientIp, hitsFor, resetHits } from "@/lib/ratelimit";
 import { turnstileOn, verifyTurnstile } from "@/lib/turnstile";
@@ -14,15 +15,6 @@ import { notifyWelcome } from "@/lib/notify";
 /** captcha: the form should show the Turnstile check (after several failed sign-ins). */
 export type AuthState = { error?: string; email?: string; name?: string; phone?: string; captcha?: boolean };
 
-/**
- * Where to go after signing in: only paths on this site. Rejects "//evil.com" and "/\evil.com" (browsers
- * treat a backslash like a slash, so that also means another site), plus any backslash, space or control character.
- */
-const safeNext = (n: FormDataEntryValue | null, fallback: string) => {
-  const s = typeof n === "string" ? n : "";
-  const bad = !s.startsWith("/") || s.startsWith("//") || s.includes("\\") || [...s].some((c) => c.charCodeAt(0) <= 32);
-  return bad ? fallback : s;
-};
 
 export async function login(_prev: AuthState, form: FormData): Promise<AuthState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();

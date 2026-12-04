@@ -109,6 +109,10 @@ export async function setRefundStatus(f: FormData) {
   if (!["approved", "refunded", "rejected"].includes(status)) return;
   const reference = String(f.get("reference") ?? "").trim() || undefined;
   const before = await prisma.refund.findUnique({ where: { id } });
+  // Forward only: pending → approved/rejected, approved → refunded. A refund that was paid (or rejected)
+  // can't be flipped back, which would free its amount for a second refund request.
+  const ALLOWED: Record<string, string[]> = { pending: ["approved", "rejected"], approved: ["refunded", "rejected"] };
+  if (!before || !(ALLOWED[before.status] ?? []).includes(status)) return;
   const r = await prisma.refund.update({ where: { id }, data: { status, ...(reference ? { reference } : {}), note: `${status} by ${s.email}` } });
   if (status === "refunded" && before?.status !== "refunded") notifyOrder(r.orderId, "refunded", { amount: r.amount, note: r.reference ?? undefined });
   revalidatePath("/admin/refunds");

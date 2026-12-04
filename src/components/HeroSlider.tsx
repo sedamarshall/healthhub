@@ -10,7 +10,9 @@ export type Slide = { tag: string; badge: string; title: string; text: string; h
 export function HeroSlider({ slides }: { slides: Slide[] }) {
   const [i, setI] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setI((x) => (x + 1) % slides.length), 6000);
+    if (slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Only advance while the page is on screen (no work in background tabs).
+    const t = setInterval(() => { if (document.visibilityState === "visible") setI((x) => (x + 1) % slides.length); }, 6000);
     return () => clearInterval(t);
   }, [slides.length]);
 

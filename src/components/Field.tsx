@@ -35,12 +35,3 @@ export function FieldSelect({ label: text, name, className = "", children, ...re
   );
 }
 
-/** Card with grey header strip ("Shipping Address", "Payment", ...). */
-export function Panel({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={`rounded-2xl border border-line bg-white ${className}`}>
-      <h5 className="rounded-t-2xl bg-well px-4 py-4 font-heading text-xl font-bold leading-[30px] text-ink md:px-6">{title}</h5>
-      <div className="px-4 py-6 md:px-6">{children}</div>
-    </section>
-  );
-}

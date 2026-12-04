@@ -4,12 +4,31 @@ import { unstable_cache } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 
-export const cardInclude = {
-  images: { orderBy: { position: "asc" }, take: 1 },
-  categories: { take: 1, orderBy: { categoryId: "desc" }, include: { category: { select: { name: true, slug: true } } } },
-} satisfies Prisma.ProductInclude;
+/**
+ * Just what a product card shows. (Loading whole product rows here used to pull every description's
+ * HTML into each listing, the home-page cache and the client: 5-20x more data than needed.)
+ */
+export const cardSelect = {
+  id: true,
+  slug: true,
+  name: true,
+  brand: true,
+  price: true,
+  salePrice: true,
+  saleStartsAt: true,
+  saleEndsAt: true,
+  stockQty: true,
+  stockStatus: true,
+  status: true,
+  rxClass: true,
+  featured: true,
+  ratingAvg: true,
+  ratingCount: true,
+  images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+  categories: { take: 1, orderBy: { categoryId: "desc" }, select: { category: { select: { name: true, slug: true } } } },
+} satisfies Prisma.ProductSelect;
 
-export type CardProduct = Prisma.ProductGetPayload<{ include: typeof cardInclude }>;
+export type CardProduct = Prisma.ProductGetPayload<{ select: typeof cardSelect }>;
 
 export const visible: Prisma.ProductWhereInput = { status: "active" };
 
@@ -30,9 +49,9 @@ export const getNav = cache(
 );
 
 /** unstable_cache stores JSON, so Date fields come back as strings; turn them back into Dates. */
-export function reviveProducts<T extends { createdAt: Date | string; updatedAt: Date | string; saleStartsAt: Date | string | null; saleEndsAt: Date | string | null }>(list: T[]): T[] {
+export function reviveProducts<T extends { saleStartsAt: Date | string | null; saleEndsAt: Date | string | null }>(list: T[]): T[] {
   const d = (v: Date | string | null) => (v === null ? null : v instanceof Date ? v : new Date(v));
-  return list.map((p) => ({ ...p, createdAt: d(p.createdAt)!, updatedAt: d(p.updatedAt)!, saleStartsAt: d(p.saleStartsAt), saleEndsAt: d(p.saleEndsAt) }));
+  return list.map((p) => ({ ...p, saleStartsAt: d(p.saleStartsAt), saleEndsAt: d(p.saleEndsAt) }));
 }
 
 /**
@@ -42,9 +61,10 @@ export function reviveProducts<T extends { createdAt: Date | string; updatedAt: 
  * only as a fallback when nothing matches by name, because it is very broad ("vitamin" = 1,200+ products).
  */
 export function searchWhere(q: string, opts: { categories?: boolean } = {}): Prisma.ProductWhereInput {
-  const all = q.trim().split(/\s+/).filter(Boolean).slice(0, 6);
-  const long = all.filter((t) => t.length >= 2);
-  const terms = long.length ? long : all;
+  // Words of 2+ characters only: a single letter would match almost every product (a full-table scan
+  // for nothing useful), so a query of only single letters matches nothing.
+  const terms = q.trim().split(/\s+/).filter((t) => t.length >= 2).slice(0, 6);
+  if (!terms.length) return { id: -1 };
   return {
     ...visible,
     AND: terms.map((t) => ({
@@ -91,6 +111,24 @@ export function withStockFirst(order: Prisma.ProductOrderByWithRelationInput[]) 
   return [{ stockStatus: "asc" } as Prisma.ProductOrderByWithRelationInput, ...order];
 }
 
+/**
+ * Picture for every category in ONE query: the first photo of its best-stocked, buyable product.
+ * (Was one query per category: ~180 queries each time the catalogue cache refreshed.)
+ */
+export async function categoryCoverImages(): Promise<Map<number, string>> {
+  const rows = await prisma.$queryRaw<{ categoryId: number; url: string }[]>`
+    SELECT categoryId, url FROM (
+      SELECT pc.categoryId AS categoryId,
+             (SELECT pi.url FROM ProductImage pi WHERE pi.productId = p.id ORDER BY pi.position ASC LIMIT 1) AS url,
+             ROW_NUMBER() OVER (PARTITION BY pc.categoryId ORDER BY p.stockQty DESC, p.id ASC) AS rn
+      FROM ProductCategory pc
+      JOIN Product p ON p.id = pc.productId
+      WHERE p.status = 'active' AND p.stockStatus <> 'out_of_stock'
+        AND EXISTS (SELECT 1 FROM ProductImage x WHERE x.productId = p.id)
+    ) WHERE rn = 1`;
+  return new Map(rows.map((r) => [Number(r.categoryId), r.url]));
+}
+
 export type DirectoryCategory = { id: number; name: string; slug: string; parentId: number | null; topId: number; depth: number; position: number; count: number; image: string | null };
 
 /**
@@ -110,18 +148,10 @@ export const getCategoryDirectory = cache(
         return [c.id, depth];
       };
       const withCounts = cats.filter((c) => (countOf.get(c.id) ?? 0) > 0);
-      const images = await Promise.all(
-        withCounts.map((c) =>
-          prisma.product.findFirst({
-            where: { ...visible, stockStatus: { not: "out_of_stock" }, images: { some: {} }, categories: { some: { categoryId: c.id } } },
-            orderBy: { stockQty: "desc" },
-            select: { images: { take: 1, orderBy: { position: "asc" }, select: { url: true } } },
-          }),
-        ),
-      );
-      return withCounts.map((c, i) => {
+      const images = await categoryCoverImages();
+      return withCounts.map((c) => {
         const [topId, depth] = top(c.id);
-        return { ...c, topId, depth, count: countOf.get(c.id) ?? 0, image: images[i]?.images[0]?.url ?? null };
+        return { ...c, topId, depth, count: countOf.get(c.id) ?? 0, image: images.get(c.id) ?? null };
       });
     },
     ["category-directory"],

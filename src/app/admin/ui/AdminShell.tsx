@@ -8,10 +8,7 @@ import { RAbandonedCart, RAdmin, RCategory, RCoupon, RCustomer, RDashboard, RFaq
 import { NotificationBell } from "./NotificationBell";
 import { NavProgress } from "./NavProgress";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import {
-  IAdmin, IBell, IBolt, IBox, ICart, ICategory, IChart, IChat, IChevronDown, IChevronLeft, IChevronRight, IDashboard, IDoc, IHelp,
-  IInventory, ILogout, IMenu, IRefund, IRx, ISearch, ISettings, IShield, IStore, ITag, ITransaction, IUsers,
-} from "./icons";
+import { IChevronLeft, IChevronRight, IRx, ISearch } from "./icons";
 
 type Item = { label: string; href?: string; icon: React.ReactNode; badge?: number; children?: { label: string; href: string }[]; admin?: boolean };
 type Section = { title?: string; items: Item[] };
@@ -132,7 +129,7 @@ export function AdminShell({
         { label: "SEO Settings", href: "/admin/settings/seo", icon: <RSeoSettings />, admin: true },
         { label: "Payment API", href: "/admin/settings/payment", icon: <RPaymentApi />, admin: true },
         { label: "Email Settings", href: "/admin/settings/email", icon: <RInbox />, admin: true },
-        { label: "Maintains Settings", href: "/admin/settings/maintenance", icon: <RTopProducts />, admin: true },
+        { label: "Maintenance", href: "/admin/settings/maintenance", icon: <RTopProducts />, admin: true },
       ],
     },
     { title: "Store", items: [{ label: "View shop", href: "/", icon: <RHomePage /> }] },

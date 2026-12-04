@@ -29,9 +29,14 @@ export async function allow(key: string, limit: number, windowMs: number): Promi
   const now = Date.now();
   const since = new Date(now - windowMs);
   try {
-    const count = await prisma.rateHit.count({ where: { key, at: { gte: since } } });
-    if (count >= limit) return false;
-    await prisma.rateHit.create({ data: { key } });
+    // Count and record in one transaction, so a burst of parallel requests can't all slip under the limit.
+    const ok = await prisma.$transaction(async (tx) => {
+      const count = await tx.rateHit.count({ where: { key, at: { gte: since } } });
+      if (count >= limit) return false;
+      await tx.rateHit.create({ data: { key } });
+      return true;
+    });
+    if (!ok) return false;
     // Housekeeping: drop hits older than a day, at most once an hour.
     if (now - lastSweep > 3_600_000) {
       lastSweep = now;

@@ -90,7 +90,6 @@
 /* ---- admin components ---- */
 .dark .admin { --adm-heading: var(--text); --adm-text: var(--text-2); --adm-border: var(--border); color: var(--text); }
 .dark .admin .card, .dark .admin .btn-outline, .dark .admin .input { background-color: var(--surface); color: var(--text); }
-.dark .admin .btn-soft { background-color: #36204c; color: #dcaaf8; }
 .dark .admin .btn-danger { background-color: var(--surface); }
 .dark .admin .label, .dark .adm-table td { color: var(--text-2); }
 .dark .adm-table th { color: var(--text); }

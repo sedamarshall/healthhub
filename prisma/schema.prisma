@@ -19,6 +19,8 @@ model Category {
   position   Int               @default(0)
   isActive   Boolean           @default(true)
   products   ProductCategory[]
+
+  @@index([parentId, position])
 }
 
 model Product {
@@ -60,6 +62,12 @@ model Product {
 
   @@index([status])
   @@index([name])
+  @@index([status, stockStatus, stockQty])
+  @@index([status, featured])
+  @@index([status, createdAt])
+  @@index([needsReview])
+  @@index([brand])
+  @@index([flashSaleId])
 }
 
 model ProductImage {
@@ -93,27 +101,29 @@ model Redirect {
 }
 
 model User {
-  id            Int            @id @default(autoincrement())
-  email         String         @unique
-  phone         String?
-  name          String
-  passwordHash  String
-  role          String         @default("customer") // customer | pharmacist | admin
-  isActive      Boolean        @default(true)
-  county        String?
-  town          String?
-  area          String?
-  street        String?
-  apartment     String?
-  addressType   String?
+  id                  Int            @id @default(autoincrement())
+  email               String         @unique
+  phone               String?
+  name                String
+  passwordHash        String
+  role                String         @default("customer") // customer | pharmacist | admin
+  isActive            Boolean        @default(true)
+  county              String?
+  town                String?
+  area                String?
+  street              String?
+  apartment           String?
+  addressType         String?
   notificationsSeenAt DateTime? // staff: when the order notifications were last read
-  avatar        String? // profile picture (/uploads/...)
-  sessionVersion Int          @default(0) // bumped to sign the user out everywhere (password change, deactivation, role change)
-  createdAt     DateTime       @default(now())
-  reviews       Review[]
-  carts         Cart[]
-  orders        Order[]
-  prescriptions Prescription[]
+  avatar              String? // profile picture (/uploads/...)
+  sessionVersion      Int            @default(0) // bumped to sign the user out everywhere (password change, deactivation, role change)
+  createdAt           DateTime       @default(now())
+  reviews             Review[]
+  carts               Cart[]
+  orders              Order[]
+  prescriptions       Prescription[]
+
+  @@index([role, createdAt])
 }
 
 model Cart {
@@ -123,6 +133,9 @@ model Cart {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   items     CartItem[]
+
+  @@index([userId])
+  @@index([updatedAt])
 }
 
 model CartItem {
@@ -134,6 +147,7 @@ model CartItem {
   qty       Int
 
   @@unique([cartId, productId])
+  @@index([productId])
 }
 
 model Order {
@@ -170,6 +184,13 @@ model Order {
   prescription  Prescription?
 
   @@index([status])
+  @@index([userId, createdAt])
+  @@index([email])
+  @@index([createdAt])
+  @@index([paymentStatus, paidAt])
+  @@index([paidAt])
+  @@index([rxStatus])
+  @@index([couponCode])
 }
 
 model OrderItem {
@@ -183,6 +204,9 @@ model OrderItem {
   price     Int
   qty       Int
   rxClass   String   @default("otc")
+
+  @@index([orderId])
+  @@index([productId])
 }
 
 model Payment {
@@ -199,6 +223,9 @@ model Payment {
   raw       String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([status, createdAt])
 }
 
 model Prescription {
@@ -215,6 +242,9 @@ model Prescription {
   reviewedAt   DateTime?
   note         String?
   createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId])
 }
 
 model StockMovement {
@@ -244,7 +274,8 @@ model Review {
   status    String   @default("published") // published | pending | hidden
   createdAt DateTime @default(now())
 
-  @@index([productId])
+  @@index([productId, status, createdAt])
+  @@index([status, createdAt])
 }
 
 model Tag {
@@ -262,6 +293,7 @@ model ProductTag {
   tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
   @@id([productId, tagId])
+  @@index([tagId])
 }
 
 model Brand {
@@ -285,22 +317,25 @@ model Refund {
   createdBy String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([status, updatedAt])
 }
 
 model Coupon {
-  id         Int       @id @default(autoincrement())
-  code       String    @unique
-  title      String
-  type       String    @default("percent") // percent | fixed
-  value      Int
-  minOrder   Int       @default(0)
+  id          Int       @id @default(autoincrement())
+  code        String    @unique
+  title       String
+  type        String    @default("percent") // percent | fixed
+  value       Int
+  minOrder    Int       @default(0)
   maxDiscount Int?
-  usageLimit Int?
-  used       Int       @default(0)
-  startsAt   DateTime?
-  endsAt     DateTime?
-  isActive   Boolean   @default(true)
-  createdAt  DateTime  @default(now())
+  usageLimit  Int?
+  used        Int       @default(0)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
 }
 
 model FlashSale {
@@ -333,12 +368,14 @@ model Setting {
 }
 
 model PasswordReset {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   userId    Int
-  tokenHash String   @unique
+  tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model Message {
@@ -352,6 +389,8 @@ model Message {
   orderId   Int?
   status    String   @default("new") // new | read | replied
   createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
 }
 
 /// Delivery options shown at checkout (managed in Admin → Settings → Shipping).
@@ -391,7 +430,9 @@ model HomeBlock {
   updatedAt DateTime  @updatedAt
 }
 
-/** Rate-limit hits (login, sign-up, contact, checkout...). Kept in the database so limits survive restarts. */
+/**
+ * Rate-limit hits (login, sign-up, contact, checkout...). Kept in the database so limits survive restarts.
+ */
 model RateHit {
   id  Int      @id @default(autoincrement())
   key String

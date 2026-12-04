@@ -200,8 +200,10 @@ function orderTemplate(kind: OrderEmailKind, o: OrderLike, extra: { note?: strin
 }
 
 /** Email to the store owner when an order comes in or is paid. */
-function staffTemplate(kind: "new_order" | "payment_received", o: OrderLike) {
+function staffTemplate(kind: "new_order" | "payment_received" | "attention", o: OrderLike, note?: string) {
   const admin = `${STORE.appUrl}/admin/orders`;
+  if (kind === "attention")
+    return { subject: `Action needed: order #${o.number}`, title: "An order needs your attention", pre: note ?? "", body: P(`Order <b>#${esc(o.number)}</b> from <b>${esc(o.name)}</b> needs a look:`) + P(`<b>${esc(note ?? "")}</b>`) + button(admin, "Open in admin") + orderSummary(o) };
   return kind === "new_order"
     ? { subject: `New order #${o.number} · ${kes(o.total)} · ${o.name}`, title: "New order received", pre: `${o.name} placed order #${o.number}.`, body: P(`<b>${esc(o.name)}</b> (${esc(o.email)}, 0${esc(o.phone.slice(3))}) placed order <b>#${esc(o.number)}</b>.`) + P(o.status === "awaiting_rx" ? "It contains prescription medicine: review the prescription in the admin." : "It's waiting for payment.") + (o.notes ? P(`<b>Customer comment:</b> ${esc(o.notes)}`) : "") + button(admin, "Open in admin") + orderSummary(o) }
     : { subject: `Paid: order #${o.number} · ${kes(o.total)}`, title: "Payment received, ready to process", pre: `Order #${o.number} is paid and moved to Processing.`, body: P(`Order <b>#${esc(o.number)}</b> from <b>${esc(o.name)}</b> is paid and is now <b>Processing</b>. Time to pack it.`) + button(admin, "Open in admin") + orderSummary(o) };
@@ -254,15 +256,15 @@ export async function sendRendered(to: string, r: Rendered, replyTo?: string): P
 }
 
 export const renderOrderEmail = (kind: OrderEmailKind, o: OrderLike, extra?: { note?: string; amount?: number }) => render(orderTemplate(kind, o, extra));
-export const renderStaffEmail = (kind: "new_order" | "payment_received", o: OrderLike) => render(staffTemplate(kind, o));
+export const renderStaffEmail = (kind: "new_order" | "payment_received" | "attention", o: OrderLike, note?: string) => render(staffTemplate(kind, o, note));
 export const renderAccountEmail = (kind: AccountKind, d: Parameters<typeof accountTemplate>[1]) => render(accountTemplate(kind, d));
 
 export async function sendOrderEmail(kind: OrderEmailKind, o: OrderLike, extra?: { note?: string; amount?: number }) {
   return sendRendered(o.email, await renderOrderEmail(kind, o, extra));
 }
-export async function sendStaffEmail(kind: "new_order" | "payment_received", o: OrderLike) {
+export async function sendStaffEmail(kind: "new_order" | "payment_received" | "attention", o: OrderLike, note?: string) {
   const s = await getSettings();
-  return sendRendered(s.email, await renderStaffEmail(kind, o), o.email);
+  return sendRendered(s.email, await renderStaffEmail(kind, o, note), o.email);
 }
 export async function sendAccountEmail(kind: AccountKind, to: string, d: Parameters<typeof accountTemplate>[1]) {
   return sendRendered(to, await renderAccountEmail(kind, d), kind === "contact_staff" ? d.email : undefined);

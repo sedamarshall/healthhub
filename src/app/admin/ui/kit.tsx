@@ -212,9 +212,10 @@ export function Toggle({ name, defaultChecked, label, hint }: { name: string; de
 /** Underlined tab links (Settings tabs). */
 export function TabLinks({ tabs, active }: { tabs: { href: string; label: string; key: string }[]; active: string }) {
   return (
-    <nav className="mb-6 flex gap-6 border-b border-[rgba(145,158,171,0.2)] text-sm">
+    // Scrolls sideways on phones instead of pushing the whole page wider than the screen.
+    <nav className="scrollbar-none mb-6 flex gap-6 overflow-x-auto border-b border-[rgba(145,158,171,0.2)] text-sm">
       {tabs.map((t) => (
-        <Link key={t.key} href={t.href} className={`-mb-px border-b-2 pb-3 font-semibold ${active === t.key ? "border-[#a10fe4] text-[#212529]" : "border-transparent text-[#637381] hover:text-[#212529]"}`}>
+        <Link key={t.key} href={t.href} aria-current={active === t.key ? "page" : undefined} className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 font-semibold ${active === t.key ? "border-[#a10fe4] text-[#212529]" : "border-transparent text-[#637381] hover:text-[#212529]"}`}>
           {t.label}
         </Link>
       ))}

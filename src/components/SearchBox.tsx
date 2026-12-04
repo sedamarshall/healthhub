@@ -18,7 +18,10 @@ export function SearchBox({ initial = "" }: { initial?: string; autoFocus?: bool
 
   useEffect(() => {
     if (initial || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setWord((w) => (w + 1) % WORDS.length), 2400);
+    const t = setInterval(() => {
+      // The header has a desktop and a phone copy: only the one on screen animates, and only while visible.
+      if (btn.current?.offsetParent && document.visibilityState === "visible") setWord((w) => (w + 1) % WORDS.length);
+    }, 2400);
     return () => clearInterval(t);
   }, [initial]);
 

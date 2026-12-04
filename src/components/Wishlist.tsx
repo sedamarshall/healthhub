@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { HeartIcon } from "./Icons";
 import { HeartHi } from "./Hi";
@@ -23,19 +23,22 @@ function write(list: WishItem[]) {
     window.dispatchEvent(new Event(EVT));
   } catch {}
 }
-function useWishlist() {
-  const [list, setList] = useState<WishItem[]>([]);
-  useEffect(() => {
-    const sync = () => setList(readWishlist());
-    sync();
-    window.addEventListener(EVT, sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener(EVT, sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
-  return list;
+// One shared copy for every button on the page: localStorage is read once per change (not once per
+// button), and a single pair of listeners serves them all.
+const EMPTY: WishItem[] = [];
+let cached: WishItem[] | null = null;
+const listeners = new Set<() => void>();
+const refresh = () => { cached = readWishlist(); listeners.forEach((l) => l()); };
+function subscribe(cb: () => void) {
+  if (!listeners.size) { window.addEventListener(EVT, refresh); window.addEventListener("storage", refresh); }
+  listeners.add(cb);
+  return () => {
+    listeners.delete(cb);
+    if (!listeners.size) { window.removeEventListener(EVT, refresh); window.removeEventListener("storage", refresh); }
+  };
+}
+function useWishlist(): WishItem[] {
+  return useSyncExternalStore(subscribe, () => (cached ??= readWishlist()), () => EMPTY);
 }
 
 export function WishlistButton({ item, className = "", iconSize = 20 }: { item: WishItem; className?: string; iconSize?: number }) {
@@ -54,10 +57,6 @@ export function WishlistButton({ item, className = "", iconSize = 20 }: { item: 
   );
 }
 
-export function WishlistCount() {
-  const n = useWishlist().length;
-  return <>{n}</>;
-}
 
 export function WishlistPage() {
   const list = useWishlist();

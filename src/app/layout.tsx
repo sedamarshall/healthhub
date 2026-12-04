@@ -7,7 +7,8 @@ import "./theme-dark.css";
 import { themeBootScript } from "@/components/ThemeToggle";
 
 // Figtree is the single typeface for the whole system (shop + admin).
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", weight: ["400", "500", "600", "700", "800"], display: "swap" });
+// Variable font: one file covers every weight (listing weights downloaded five separate files).
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();

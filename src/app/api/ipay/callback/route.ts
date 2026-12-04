@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { IPAY, ipaySimulated, verifyWithIpn } from "@/lib/ipay";
 import { markPaymentFailed, markPaymentPaid } from "@/lib/orders";
+import { allow, clientIp } from "@/lib/ratelimit";
 
 /**
  * iPay sends the customer back here after paying (cbk). The query string is not trusted on its own:
@@ -9,6 +10,7 @@ import { markPaymentFailed, markPaymentPaid } from "@/lib/orders";
  */
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
+  if (!(await allow(`ipaycb:${await clientIp()}`, 30, 10 * 60_000))) return new NextResponse("Too many requests", { status: 429 });
   const reference = q.get("ivm") ?? ""; // our invoice = Payment.reference
   const payment = reference ? await prisma.payment.findUnique({ where: { reference }, include: { order: true } }) : null;
   if (!payment) return NextResponse.redirect(new URL("/", req.nextUrl.origin));
@@ -40,9 +42,13 @@ export async function GET(req: NextRequest) {
     await markPaymentPaid(reference, { amount, receipt, message: `Paid via iPay${q.get("channel") ? ` (${q.get("channel")})` : ""}`, raw });
   } else if (status === IPAY.status.pending) {
     await prisma.payment.update({ where: { id: payment.id }, data: { message: "iPay: payment pending", raw: JSON.stringify(raw) } });
-  } else {
+  } else if (status === IPAY.status.failed || status === IPAY.status.less || status === IPAY.status.used) {
+    // Only iPay's own "failed / short / already used" answers fail the payment; anything unexpected
+    // (e.g. someone calling this URL by hand) leaves it pending for staff to check.
     const why = status === IPAY.status.less ? "Amount paid was less than the order total" : status === IPAY.status.used ? "This payment code was already used" : "Payment was not completed";
     await markPaymentFailed(reference, why, raw);
+  } else {
+    await prisma.payment.update({ where: { id: payment.id }, data: { message: `iPay answered "${String(status).slice(0, 40)}": check the iPay dashboard.`, raw: JSON.stringify(raw) } });
   }
   return NextResponse.redirect(back);
 }

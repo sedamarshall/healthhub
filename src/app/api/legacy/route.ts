@@ -11,7 +11,8 @@ import { prisma } from "@/lib/db";
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const route = sp.get("route") ?? "";
-  const go = (path: string) => NextResponse.redirect(new URL(path, req.nextUrl.origin), 301);
+  // Only paths on this site ("//other.site" or "/\\other.site" would leave it).
+  const go = (path: string) => NextResponse.redirect(new URL(/^\/(?![\/\\])/.test(path) ? path : "/", req.nextUrl.origin), 301);
 
   if (route === "product/product") {
     const id = Number(sp.get("product_id"));

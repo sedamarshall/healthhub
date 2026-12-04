@@ -20,6 +20,11 @@ export async function updateProfile(_p: AccountState, f: FormData): Promise<Acco
   const phone = normalizeKenyanPhone(parsed.data.phone);
   if (!phone) return { error: "Enter a valid phone number, e.g. 0712 345 678" };
   if (await prisma.user.findFirst({ where: { email: parsed.data.email, NOT: { id: s.uid } } })) return { error: "Another account already uses that email" };
+  // The email is the sign-in name and where password resets go: changing it needs the current password.
+  const current = await prisma.user.findUnique({ where: { id: s.uid }, select: { email: true, passwordHash: true } });
+  if (current && current.email !== parsed.data.email && !(await bcrypt.compare(String(f.get("currentPassword") ?? ""), current.passwordHash))) {
+    return { error: "To change your email, enter your current password." };
+  }
   const u = await prisma.user.update({ where: { id: s.uid }, data: { name: parsed.data.name, email: parsed.data.email, phone } });
   await setSession({ uid: u.id, role: u.role as "customer", name: u.name, email: u.email });
   revalidatePath("/account");

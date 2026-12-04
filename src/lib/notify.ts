@@ -27,6 +27,14 @@ export function notifyOrder(orderId: number, kind: OrderEmailKind, extra?: { not
   });
 }
 
+/** Email the store about an order problem someone must handle (e.g. paid after cancelling, paid twice). */
+export function notifyStaffAttention(orderId: number, note: string) {
+  later(async () => {
+    const o = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
+    if (o) await sendStaffEmail("attention", o, note);
+  });
+}
+
 export function notifyWelcome(user: { name: string; email: string }) {
   later(() => sendAccountEmail("welcome", user.email, { name: user.name }));
 }

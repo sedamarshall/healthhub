@@ -45,18 +45,6 @@ export function Panel({ title, subtitle, action, children, className = "" }: { t
   );
 }
 
-export function PageTitle({ title, subtitle, action }: { title: string; subtitle?: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-bold text-[#212529]">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-[#495057]">{subtitle}</p>}
-      </div>
-      {action}
-    </div>
-  );
-}
-
 // ---------- Badges ----------
 const ORDER_BADGE: Record<string, [string, string]> = {
   awaiting_rx: ["adm-badge-purple", "Awaiting Rx review"],

@@ -17,7 +17,7 @@ const TABS = [
   { key: "seo", label: "SEO", href: "/admin/settings/seo" },
   { key: "payment", label: "Payment API", href: "/admin/settings/payment" },
   { key: "email", label: "Email", href: "/admin/settings/email" },
-  { key: "maintenance", label: "Maintains", href: "/admin/settings/maintenance" },
+  { key: "maintenance", label: "Maintenance", href: "/admin/settings/maintenance" },
 ];
 
 export async function generateMetadata({ params }: { params: Promise<{ tab: string }> }) {
@@ -104,7 +104,7 @@ export default async function SettingsPage({ params, searchParams }: { params: P
         <ActionForm action={saveSettingsForm}>
           <Keys keys={[]} toggles={["ipayEnabled"]} />
           <Section title="Payment API Settings">
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-5 md:grid-cols-2 [&>*]:min-w-0">
               <PaymentCard
                 logo={<span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#a10fe4] text-[10px] font-black text-white">iPay</span>}
                 name="iPay Africa"
@@ -147,10 +147,10 @@ export default async function SettingsPage({ params, searchParams }: { params: P
 
 function PaymentCard({ logo, name, toggle, enabled, rows, ready }: { logo: React.ReactNode; name: string; toggle: string; enabled: boolean; rows: [string, string][]; ready: boolean }) {
   return (
-    <div className="rounded-2xl border border-[rgba(145,158,171,0.2)] p-4">
+    <div className="min-w-0 rounded-2xl border border-[rgba(145,158,171,0.2)] p-4">
       <div className="flex items-center gap-3">
         {logo}
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">{name}</p>
           <p className="text-xs text-[#495057]">Online payment processing</p>
         </div>
@@ -158,9 +158,9 @@ function PaymentCard({ logo, name, toggle, enabled, rows, ready }: { logo: React
       </div>
       <dl className="mt-4 space-y-2">
         {rows.map(([k, v]) => (
-          <div key={k} className="flex h-11 items-center justify-between rounded-full border border-[rgba(145,158,171,0.2)] px-4 text-sm">
-            <dt className="text-[#919eab]">{k}</dt>
-            <dd className={`max-w-[60%] truncate ${v === "Not set" ? "text-[#cb0233]" : "text-[#212529]"}`} title={v}>{v}</dd>
+          <div key={k} className="flex h-11 min-w-0 items-center justify-between gap-3 rounded-full border border-[rgba(145,158,171,0.2)] px-4 text-sm">
+            <dt className="shrink-0 text-[#919eab]">{k}</dt>
+            <dd className={`min-w-0 max-w-[60%] truncate ${v === "Not set" ? "text-[#cb0233]" : "text-[#212529]"}`} title={v}>{v}</dd>
           </div>
         ))}
       </dl>
@@ -251,15 +251,16 @@ function EmailTab({ storeEmail, preview }: { storeEmail: string; preview: string
   const groups = ["Customer: orders", "Customer: account", "Store owner"] as const;
   const current = EMAIL_CATALOGUE.find((e) => e.key === preview)!;
   const row = (k: string, v: string, warn = false) => (
-    <div className="flex h-11 items-center justify-between rounded-full border border-[rgba(145,158,171,0.2)] px-4 text-sm">
-      <dt className="text-[#919eab]">{k}</dt>
-      <dd className={`max-w-[65%] truncate ${warn ? "text-[#cb0233]" : "text-[#212529]"}`} title={v}>{v}</dd>
+    <div className="flex h-11 min-w-0 items-center justify-between gap-3 rounded-full border border-[rgba(145,158,171,0.2)] px-4 text-sm">
+      <dt className="shrink-0 text-[#919eab]">{k}</dt>
+      <dd className={`min-w-0 max-w-[65%] truncate ${warn ? "text-[#cb0233]" : "text-[#212529]"}`} title={v}>{v}</dd>
     </div>
   );
   return (
     <div className="space-y-6">
       <Section title="Outgoing Email (SMTP)">
-        <div className="grid gap-6 lg:grid-cols-2">
+        {/* min-w-0: grid items otherwise grow to fit the long settings example and push the page sideways on phones */}
+        <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
           <div>
             <dl className="space-y-2">
               {row("Server", process.env.SMTP_HOST ? `${process.env.SMTP_HOST}:${process.env.SMTP_PORT || 587}` : "Not set", !process.env.SMTP_HOST)}

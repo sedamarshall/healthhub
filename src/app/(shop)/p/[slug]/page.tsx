@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { cardInclude, visible } from "@/lib/catalog";
+import { cardSelect, visible } from "@/lib/catalog";
 import { getSession } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { canPurchase, effectivePrice, kes, maxQty, saleActive } from "@/lib/utils";
@@ -20,15 +21,16 @@ import { RxIcon } from "@/components/Icons";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ rsort?: string }> };
 
-async function load(slug: string) {
-  return prisma.product.findUnique({
+// cache(): the page title (generateMetadata) and the page share one query per request.
+const load = cache(async (slug: string) =>
+  prisma.product.findUnique({
     where: { slug },
     include: {
       images: { orderBy: { position: "asc" } },
       categories: { include: { category: { include: { parent: true } } } },
     },
-  });
-}
+  }),
+);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load((await params).slug);
@@ -60,12 +62,12 @@ export default async function ProductPage({ params, searchParams }: Props) {
     leaf
       ? prisma.product.findMany({
           where: { ...visible, id: { not: p.id }, stockStatus: { not: "out_of_stock" }, categories: { some: { categoryId: leaf.id } } },
-          include: cardInclude,
+          select: cardSelect,
           take: 12,
         })
       : Promise.resolve([]),
   ]);
-  const me = session ? await prisma.user.findUnique({ where: { id: session.uid }, select: { name: true, email: true } }) : null;
+  const me = session ? { name: session.name, email: session.email } : null; // the session already re-checks the user
 
   const available = canPurchase(p);
   const price = effectivePrice(p);

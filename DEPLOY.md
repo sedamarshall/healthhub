@@ -169,7 +169,11 @@ Notes:
 
 1. **SSL/TLS:** set **Full (strict)**, and turn on **Always Use HTTPS**.
 2. **Security → Bots:** turn on **Bot Fight Mode**.
-3. **Security → WAF → Rate limiting rules:** add a rule for paths `/login`, `/signin`, `/register`, `/checkout`, `/contact`, `/forgot-password`, `/track-order`. Allow at most **30 requests per minute per IP**, then **Block for 10 minutes**.
+3. **Security → WAF → Rate limiting rules:**
+   - **Rule 1:** paths `/login`, `/signin`, `/register`, `/checkout`, `/contact`, `/forgot-password`, `/track-order`. Allow at most **30 requests per minute per IP**, then **Block for 10 minutes**.
+   - **Rule 2:** paths `/search` and `/api/search`. Allow at most **120 requests per minute per IP**; live search sends a request per pause in typing.
+
+   The site also limits these itself, but Cloudflare stops floods before they reach the server.
 4. **Turnstile** (free CAPTCHA):
    1. Go to **Turnstile → Add site**, enter the domain, and choose widget mode **Managed**.
    2. Put the two keys in `.env`:

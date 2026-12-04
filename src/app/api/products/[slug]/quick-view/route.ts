@@ -35,7 +35,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
       ratingCount: p.ratingCount,
       available: canPurchase(p),
       stockStatus: p.stockStatus,
-      stockQty: p.stockStatus === "in_stock" ? p.stockQty : null,
+      // Only "Only N left" for 5 or fewer, like the product page: exact stock levels are not public.
+      stockQty: p.stockStatus === "in_stock" && p.stockQty <= 5 ? p.stockQty : null,
       max: maxQty(p),
       rx: p.rxClass === "pom",
     },

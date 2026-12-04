@@ -3,7 +3,7 @@ import Image from "next/image";
 import { tileStyle } from "@/lib/tile";
 import { prisma } from "@/lib/db";
 import { unstable_cache } from "next/cache";
-import { cardInclude, getNav, reviveProducts, TAGS, visible } from "@/lib/catalog";
+import { cardSelect, categoryCoverImages, getNav, reviveProducts, TAGS, visible } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
 import { kes } from "@/lib/utils";
 import { HeroSlider, type Slide } from "@/components/HeroSlider";
@@ -42,21 +42,13 @@ export default async function Home() {
   const loadHome = unstable_cache(
     async () => {
     const [featured, sale, newest, popular, tiles, all] = await Promise.all([
-      prisma.product.findMany({ where: { ...visible, featured: true }, include: cardInclude, take: 12 }),
-      prisma.product.findMany({ where: { ...inStock, salePrice: { not: null } }, include: cardInclude, take: 8 }),
-      prisma.product.findMany({ where: inStock, include: cardInclude, orderBy: [{ createdAt: "desc" }, { legacyId: "desc" }], take: 12 }),
-      prisma.product.findMany({ where: { ...inStock, stockStatus: "in_stock" }, include: cardInclude, orderBy: { stockQty: "desc" }, skip: 12, take: 6 }),
-      Promise.all(
-        nav.slice(0, 12).map(async (c) => {
-          const p = await prisma.product.findFirst({
-            where: { ...inStock, categories: { some: { categoryId: c.id } } },
-            orderBy: { stockQty: "desc" },
-            include: { images: { take: 1, orderBy: { position: "asc" } } },
-          });
-          return { ...c, image: p?.images[0]?.url };
-        }),
-      ),
-      prisma.product.findMany({ where: inStock, include: cardInclude, orderBy: { stockQty: "desc" }, take: 12 }),
+      prisma.product.findMany({ where: { ...visible, featured: true }, select: cardSelect, take: 12 }),
+      prisma.product.findMany({ where: { ...inStock, salePrice: { not: null } }, select: cardSelect, take: 8 }),
+      prisma.product.findMany({ where: inStock, select: cardSelect, orderBy: [{ createdAt: "desc" }, { legacyId: "desc" }], take: 12 }),
+      prisma.product.findMany({ where: { ...inStock, stockStatus: "in_stock" }, select: cardSelect, orderBy: { stockQty: "desc" }, skip: 12, take: 6 }),
+      // one query for all the "Shop by Category" pictures
+      categoryCoverImages().then((img) => nav.slice(0, 12).map((c) => ({ ...c, image: img.get(c.id) }))),
+      prisma.product.findMany({ where: inStock, select: cardSelect, orderBy: { stockQty: "desc" }, take: 12 }),
   ]);
       return { featured, sale, newest, popular, tiles, all };
     },

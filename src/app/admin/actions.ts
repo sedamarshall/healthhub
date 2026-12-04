@@ -247,16 +247,19 @@ export async function updateOrderStatus(form: FormData) {
   const status = String(form.get("status"));
   const order = await prisma.order.findUnique({ where: { id } });
   if (!order || order.status === status || !(NEXT[order.status] ?? []).includes(status)) return;
+  // Only move it if nobody else changed it meanwhile (two clicks on Cancel must not restock twice).
+  const moved = await prisma.order.updateMany({ where: { id, status: order.status }, data: { status } });
+  if (!moved.count) return;
   if (status === "cancelled") await restockOrder(id, s.email);
-  await prisma.order.update({ where: { id }, data: { status } });
   if (status === "shipped" || status === "delivered" || status === "cancelled") notifyOrder(id, status);
   revalidatePath(`/admin/orders/${id}`);
   revalidatePath("/admin", "layout");
 }
 
 /** Payment taken by phone, M-Pesa till or cash: records it and moves the order to Processing. */
+/** Admin only: it moves the order on and takes stock without any money having passed through iPay. */
 export async function markOrderPaid(form: FormData) {
-  const s = await requireStaff();
+  const s = await requireStaff(["admin"]);
   const id = Number(form.get("id"));
   const receipt = String(form.get("receipt") ?? "").trim().slice(0, 60) || null;
   const order = await prisma.order.findUnique({ where: { id } });
@@ -290,17 +293,6 @@ export async function reviewPrescription(form: FormData) {
 
 // ---------------- Users ----------------
 
-export async function setUserRole(form: FormData) {
-  const s = await requireStaff(["admin"]);
-  const id = Number(form.get("id"));
-  const role = String(form.get("role"));
-  if (!["customer", "pharmacist", "admin"].includes(role) || id === s.uid) return; // can't change your own role
-  await prisma.user.update({ where: { id }, data: { role } });
-  revalidatePath("/admin/users");
-  revalidatePath("/admin/customers");
-}
-
-
 /** Delete a product. Products that appear in orders are archived instead, to keep order history intact. */
 export async function deleteProduct(form: FormData) {
   await requireStaff(["admin"]);
@@ -316,14 +308,3 @@ export async function deleteProduct(form: FormData) {
   revalidateTag("catalog");
 }
 
-export async function setProductStatus(form: FormData) {
-  await requireStaff(["admin"]);
-  const id = Number(form.get("id"));
-  const status = String(form.get("status"));
-  if (!["active", "draft", "archived"].includes(status)) return;
-  const p = await prisma.product.findUnique({ where: { id } });
-  if (!p || (status === "active" && p.price <= 0)) return;
-  await prisma.product.update({ where: { id }, data: { status } });
-  revalidatePath("/", "layout");
-  revalidateTag("catalog");
-}

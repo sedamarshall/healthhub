@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { cardInclude, SORTS, visible, withStockFirst } from "@/lib/catalog";
+import { cardSelect, SORTS, visible, withStockFirst } from "@/lib/catalog";
 import { ProductGrid } from "@/components/ProductCard";
 import { Breadcrumbs, Pagination, SortBar } from "@/components/Listing";
 import { ShopSidebar, listingFilters } from "@/components/ShopSidebar";
@@ -33,7 +33,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const where = { ...visible, categories: { some: { categoryId: cat.id } }, ...listingFilters(sp) };
   const [total, products] = await Promise.all([
     prisma.product.count({ where }),
-    prisma.product.findMany({ where, include: cardInclude, orderBy: withStockFirst(SORTS[sp.sort ?? "popular"] ?? SORTS.popular), skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
+    prisma.product.findMany({ where, select: cardSelect, orderBy: withStockFirst(SORTS[sp.sort ?? "popular"] ?? SORTS.popular), skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
   ]);
   const trail = [cat.parent?.parent?.parent, cat.parent?.parent, cat.parent]
     .filter((c): c is NonNullable<typeof c> => !!c)
@@ -55,7 +55,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
             </div>
           )}
           <SortBar base={`/c/${cat.slug}`} params={params2} total={total} shown={products.length} />
-          {products.length ? <ProductGrid products={products} cols="md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" /> : <p className="rounded-2xl border border-line p-10 text-center text-muted">No products match these filters.</p>}
+          {products.length ? <ProductGrid products={products} cols="md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" priorityCount={3} /> : <p className="rounded-2xl border border-line p-10 text-center text-muted">No products match these filters.</p>}
           <Pagination base={`/c/${cat.slug}`} params={params2} page={page} pages={Math.ceil(total / PER_PAGE)} />
         </div>
       </div>
