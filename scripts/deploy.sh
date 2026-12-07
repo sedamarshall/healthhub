@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Build (or update) the site on the server. Then restart "healthhub" in aaPanel → Website → Node.js Project.
+# Build (or update) the site on the server.
+#   aaPanel: run as root, then restart "healthhub" in aaPanel → Website → Node.js Project.
+#   Plesk (DEPLOY-PLESK.md): run as the app user; a PM2 app named "healthhub" is restarted automatically.
 # Run from the project folder:  bash scripts/deploy.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -29,4 +31,9 @@ npm run build
 if id www >/dev/null 2>&1; then chown -R www:www prisma storage backups .next; fi
 
 echo
-echo "Build done. Now restart the project: aaPanel → Website → Node.js Project → healthhub → Restart."
+if command -v pm2 >/dev/null 2>&1 && pm2 describe healthhub >/dev/null 2>&1; then
+  pm2 restart healthhub --update-env
+  echo "Build done and the site has been restarted (PM2)."
+else
+  echo "Build done. Now restart the project: aaPanel → Website → Node.js Project → healthhub → Restart."
+fi

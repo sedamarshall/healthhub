@@ -1,5 +1,7 @@
 # Deploying to the VPS (aaPanel Node.js Project)
 
+> Installing on Health Hub's own server (Contabo + Plesk)? Use **[DEPLOY-PLESK.md](DEPLOY-PLESK.md)** instead.
+
 Live address: **https://healthhub.touchinspiration.com**
 
 The site runs as a second Node.js project in aaPanel (**Website → Node.js Project**), next to your existing "Academy" project:
