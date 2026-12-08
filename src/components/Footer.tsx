@@ -56,6 +56,7 @@ export async function Footer() {
             <ul>
               <li><Link href="/account" className={link}><ChevronRight className="h-3.5 w-3.5" /> Your account</Link></li>
               <li><Link href="/track-order" className={link}><ChevronRight className="h-3.5 w-3.5" /> Order tracking</Link></li>
+              <li><Link href="/prescription" className={link}><ChevronRight className="h-3.5 w-3.5" /> Upload prescription</Link></li>
               <li><Link href="/contact" className={link}><ChevronRight className="h-3.5 w-3.5" /> Contact us</Link></li>
               <li><Link href="/login" className={link}><ChevronRight className="h-3.5 w-3.5" /> Sign in</Link></li>
               <li><Link href="/register" className={link}><ChevronRight className="h-3.5 w-3.5" /> Create account</Link></li>

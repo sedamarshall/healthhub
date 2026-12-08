@@ -179,7 +179,14 @@ export async function deleteCustomer(f: FormData) {
   if (!u || u.role !== "customer") return;
   // keep accounts that have orders (order history), just deactivate them
   if (u._count.orders > 0) await prisma.user.update({ where: { id }, data: { isActive: false, sessionVersion: { increment: 1 } } });
-  else await prisma.user.delete({ where: { id } });
+  else {
+    // their uploaded prescriptions go with the account (rows cascade; remove the private files too)
+    const files = await prisma.rxRequest.findMany({ where: { userId: id }, select: { filePath: true } });
+    await prisma.user.delete({ where: { id } });
+    const { unlink } = await import("node:fs/promises");
+    const { join, basename } = await import("node:path");
+    await Promise.all(files.map((f) => unlink(join(process.cwd(), "storage", "prescriptions", basename(f.filePath))).catch(() => {})));
+  }
   revalidatePath("/admin/customers");
 }
 
@@ -506,4 +513,18 @@ export async function sendTestEmail(_p: FormState, f: FormData): Promise<FormSta
   const sent = await sendRendered(to, { ...r, subject: `[TEST] ${r.subject}` });
   if (sent.skipped) return { error: "SMTP isn't set up yet, so nothing was sent. Add SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and MAIL_FROM to .env and restart the site." };
   return sent.ok ? { ok: `Test email sent to ${to}. Check the inbox (and spam folder).` } : { error: `Sending failed: ${sent.error}` };
+}
+
+/** Prescription uploads from the /prescription page: mark contacted (called back) or closed (done). */
+export async function updateRxRequest(form: FormData) {
+  const s = await requireStaff();
+  const id = Number(form.get("id"));
+  const status = String(form.get("status"));
+  if (!Number.isInteger(id) || !["new", "contacted", "closed"].includes(status)) return;
+  const staffNote = String(form.get("staffNote") ?? "").trim().slice(0, 500);
+  await prisma.rxRequest.updateMany({
+    where: { id },
+    data: { status, handledBy: s.name, handledAt: new Date(), ...(staffNote ? { staffNote } : {}) },
+  });
+  revalidatePath("/admin/prescriptions");
 }

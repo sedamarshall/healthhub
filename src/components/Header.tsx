@@ -50,23 +50,24 @@ export async function Header() {
           <nav className="ml-auto hidden items-center divide-x divide-white/30 whitespace-nowrap lg:flex">
             <Link href={accountHref} className="px-3 hover:underline">My Account</Link>
             <Link href="/wishlist" className="px-3 hover:underline">My Wishlist</Link>
-            <Link href="/track-order" className="pl-3 hover:underline">Order Tracking</Link>
+            <Link href="/track-order" className="px-3 hover:underline">Order Tracking</Link>
+            <Link href="/prescription" className="pl-3 font-semibold hover:underline">Upload Prescription</Link>
           </nav>
           <ThemeToggle className="absolute right-2 h-8 w-8 text-white hover:bg-white/15 lg:static lg:ml-1" />
         </div>
       </div>
 
-      {/* Main row: menu · centred logo · cart on mobile; logo · search · account · cart on desktop */}
+      {/* Main row: logo on the left, cart · menu on the right on mobile; logo · search · account · cart on desktop */}
       <div className="border-b border-line">
-        <div className="container-x grid h-[76px] grid-cols-[48px_1fr_48px] items-center gap-3 lg:flex lg:h-[88px] lg:gap-4">
-          <MobileMenu categories={nav} />
-          <div className="flex justify-center lg:block"><Logo /></div>
+        <div className="container-x flex h-[76px] items-center justify-between gap-3 lg:h-[88px] lg:gap-4">
+          <Logo />
           <div className="mx-auto hidden w-full max-w-[540px] lg:block">
             <SearchBox />
           </div>
-          <div className="flex items-center justify-end gap-6">
+          <div className="flex items-center justify-end gap-3 lg:gap-6">
             <AccountMenu session={session ? { name: session.name, role: session.role } : null} />
             <CartButton count={count} />
+            <MobileMenu categories={nav} />
           </div>
         </div>
         <div className="container-x pb-4 lg:hidden">

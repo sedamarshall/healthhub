@@ -122,6 +122,7 @@ model User {
   carts               Cart[]
   orders              Order[]
   prescriptions       Prescription[]
+  rxRequests          RxRequest[]
 
   @@index([role, createdAt])
 }
@@ -241,6 +242,28 @@ model Prescription {
   reviewedBy   String?
   reviewedAt   DateTime?
   note         String?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+/// A prescription sent from the "Upload prescription" page, without an order. The pharmacist calls the
+/// customer back with a quote and builds the order with them.
+model RxRequest {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  phone        String
+  note         String?
+  filePath     String
+  originalName String
+  mimeType     String
+  status       String    @default("new") // new | contacted | closed
+  staffNote    String?
+  handledBy    String?
+  handledAt    DateTime?
   createdAt    DateTime  @default(now())
 
   @@index([status, createdAt])
