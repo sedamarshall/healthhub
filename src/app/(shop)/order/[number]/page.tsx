@@ -12,7 +12,6 @@ import { getSettings, paymentMethods } from "@/lib/settings";
 import { PaymentPanel } from "@/components/PaymentPanel";
 import { Breadcrumbs } from "@/components/Listing";
 import { MessageForm } from "@/components/MessageForm";
-import { RecentlyViewed } from "@/components/RecentlyViewed";
 
 export const metadata: Metadata = { title: "Your Order", robots: { index: false } };
 
@@ -145,7 +144,6 @@ export default async function OrderPage({ params, searchParams }: Props) {
         </aside>
       </div>
 
-      <RecentlyViewed />
     </div>
   );
 }

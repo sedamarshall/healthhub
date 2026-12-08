@@ -16,7 +16,6 @@ import { WishlistButton } from "@/components/Wishlist";
 import { ShareButton } from "@/components/ShareButton";
 import { ReviewForm } from "@/components/ReviewForm";
 import { DetailTabs } from "@/components/DetailTabs";
-import { TrackView } from "@/components/RecentlyViewed";
 import { RxIcon } from "@/components/Icons";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ rsort?: string }> };
@@ -102,7 +101,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
   return (
     <div className="container-x py-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <TrackView item={{ slug: p.slug, name: p.name, price: kes(price), image: p.images[0]?.url }} />
       <Breadcrumbs
         items={[
           { name: "Home", href: "/" },
