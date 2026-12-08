@@ -16,7 +16,7 @@ import { WishlistButton } from "@/components/Wishlist";
 import { ShareButton } from "@/components/ShareButton";
 import { ReviewForm } from "@/components/ReviewForm";
 import { DetailTabs } from "@/components/DetailTabs";
-import { RecentlyViewed, TrackView } from "@/components/RecentlyViewed";
+import { TrackView } from "@/components/RecentlyViewed";
 import { RxIcon } from "@/components/Icons";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ rsort?: string }> };
@@ -256,7 +256,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
           <ProductRail id="rail-related" products={related} />
         </section>
       )}
-      <RecentlyViewed exclude={p.slug} />
     </div>
   );
 }
