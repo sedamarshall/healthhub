@@ -53,6 +53,7 @@ export function AdminShell({
           admin: true,
           children: [
             { label: "Category List", href: "/admin/categories" },
+            { label: "Conditions", href: "/admin/conditions" },
             { label: "Tag List", href: "/admin/tags" },
             { label: "Brand List", href: "/admin/brands" },
           ],

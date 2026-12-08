@@ -528,3 +528,63 @@ export async function updateRxRequest(form: FormData) {
   });
   revalidatePath("/admin/prescriptions");
 }
+
+// ---------------- Conditions ("Shop by condition") ----------------
+export async function saveCondition(_p: FormState, f: FormData): Promise<FormState> {
+  await requireStaff(["admin"]);
+  const id = Number(f.get("id")) || null;
+  const name = String(f.get("name") ?? "").trim().slice(0, 80);
+  if (name.length < 2) return { error: "Condition name is required" };
+  const slug = slugify(String(f.get("slug") ?? "").trim() || name);
+  if (!slug) return { error: "Enter a name made of letters or numbers" };
+  const clash = await prisma.condition.findFirst({ where: { OR: [{ name }, { slug }], NOT: id ? { id } : undefined } });
+  if (clash) return { error: "A condition with that name or slug already exists" };
+
+  const categoryIds = [...new Set(f.getAll("categoryIds").map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  const typed = String(f.get("skus") ?? "").split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
+  const skus = [...new Set(typed.map((x) => x.toUpperCase()))];
+  const products = skus.length ? await prisma.product.findMany({ where: { sku: { in: [...new Set([...skus, ...typed])] } }, select: { id: true, sku: true } }) : [];
+  const missing = skus.filter((s) => !products.some((p) => p.sku.toUpperCase() === s));
+  if (missing.length) return { error: `These SKUs don't match any product: ${missing.slice(0, 10).join(", ")}` };
+
+  let image: string | undefined;
+  const file = f.get("image");
+  if (file instanceof File && file.size > 0) {
+    try {
+      image = await saveProductImage(file);
+    } catch (e) {
+      return err(e);
+    }
+  }
+  const data = {
+    name,
+    slug,
+    summary: String(f.get("summary") ?? "").trim().slice(0, 200),
+    description: String(f.get("description") ?? "").trim().slice(0, 4000),
+    faq: String(f.get("faq") ?? "").trim().slice(0, 4000),
+    position: Math.trunc(Number(f.get("position")) || 0),
+    isActive: f.get("isActive") !== "off",
+    ...(image ? { image } : {}),
+    ...(f.get("removeImage") === "on" && !image ? { image: null } : {}),
+  };
+  const links = {
+    categories: { create: categoryIds.map((categoryId) => ({ categoryId })) },
+    products: { create: [...new Set(products.map((p) => p.id))].map((productId) => ({ productId })) },
+  };
+  if (id) {
+    await prisma.$transaction([
+      prisma.conditionCategory.deleteMany({ where: { conditionId: id } }),
+      prisma.conditionProduct.deleteMany({ where: { conditionId: id } }),
+      prisma.condition.update({ where: { id }, data: { ...data, ...links } }),
+    ]);
+  } else await prisma.condition.create({ data: { ...data, ...links } });
+  revalidatePath("/", "layout");
+  revalidateTag("catalog");
+  redirect("/admin/conditions");
+}
+export async function deleteCondition(f: FormData) {
+  await requireStaff(["admin"]);
+  await prisma.condition.deleteMany({ where: { id: Number(f.get("id")) || -1 } });
+  revalidatePath("/", "layout");
+  revalidateTag("catalog");
+}

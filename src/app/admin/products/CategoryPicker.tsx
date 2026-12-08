@@ -9,7 +9,7 @@ type Cat = { id: number; name: string; depth: number };
  * searchable, indented checklist. Ticking a sub-category also ticks its parents, so the product shows
  * on both the sub-category and the main category pages.
  */
-export function CategoryPicker({ categories, selected }: { categories: Cat[]; selected: number[] }) {
+export function CategoryPicker({ categories, selected, withParents = true, label = "Category" }: { categories: Cat[]; selected: number[]; withParents?: boolean; label?: string }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Set<number>>(() => new Set(selected));
@@ -41,7 +41,7 @@ export function CategoryPicker({ categories, selected }: { categories: Cat[]; se
   const toggle = (id: number, on: boolean) =>
     setPicked((prev) => {
       const next = new Set(prev);
-      if (on) [id, ...(parents.get(id) ?? [])].forEach((x) => next.add(x));
+      if (on) [id, ...(withParents ? parents.get(id) ?? [] : [])].forEach((x) => next.add(x));
       else next.delete(id);
       return next;
     });
@@ -58,15 +58,15 @@ export function CategoryPicker({ categories, selected }: { categories: Cat[]; se
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={summary.length ? `Category: ${summary.join(", ")}` : "Category"}
+        aria-label={summary.length ? `${label}: ${summary.join(", ")}` : label}
         className={`flex h-14 w-full items-center gap-2 rounded-full border bg-transparent px-3.5 text-left text-sm ${open ? "border-[#a10fe4]" : "border-[rgba(145,158,171,0.2)]"}`}
       >
         <span className={`min-w-0 flex-1 truncate ${summary.length ? "text-[#212529]" : "text-[#919eab]"}`}>
-          {summary.length ? `${summary.slice(0, 2).join(", ")}${summary.length > 2 ? ` +${summary.length - 2}` : ""}` : "Category"}
+          {summary.length ? `${summary.slice(0, 2).join(", ")}${summary.length > 2 ? ` +${summary.length - 2}` : ""}` : label}
         </span>
         <svg viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 text-[#212529] transition ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
-      {summary.length > 0 && <span className="pointer-events-none absolute left-3.5 top-0 z-10 -translate-y-1/2 bg-white px-1 text-xs text-[#a10fe4]">Category</span>}
+      {summary.length > 0 && <span className="pointer-events-none absolute left-3.5 top-0 z-10 -translate-y-1/2 bg-white px-1 text-xs text-[#a10fe4]">{label}</span>}
 
       {/* Always rendered (just hidden) so the ticked boxes are submitted with the form. */}
       <div className={`absolute left-0 right-0 top-full z-30 mt-1 rounded-2xl border border-[rgba(145,158,171,0.2)] bg-white p-3 shadow-[0_12px_24px_-4px_rgba(145,158,171,0.24)] ${open ? "" : "hidden"}`}>
@@ -95,7 +95,7 @@ export function CategoryPicker({ categories, selected }: { categories: Cat[]; se
           })}
         </div>
         <div className="mt-2 flex items-center justify-between border-t border-[rgba(145,158,171,0.2)] pt-2 text-xs text-[#919eab]">
-          <span>{picked.size} selected · parents are ticked for you</span>
+          <span>{picked.size} selected{withParents ? " · parents are ticked for you" : ""}</span>
           <button type="button" onClick={() => setOpen(false)} className="rounded-full bg-[#a10fe4] px-3 py-1 font-semibold text-white">Done</button>
         </div>
       </div>

@@ -19,6 +19,7 @@ model Category {
   position   Int               @default(0)
   isActive   Boolean           @default(true)
   products   ProductCategory[]
+  conditions ConditionCategory[]
 
   @@index([parentId, position])
 }
@@ -56,6 +57,7 @@ model Product {
   tags            ProductTag[]
   images          ProductImage[]
   categories      ProductCategory[]
+  conditions      ConditionProduct[]
   cartItems       CartItem[]
   orderItems      OrderItem[]
   stockMovements  StockMovement[]
@@ -268,6 +270,46 @@ model RxRequest {
 
   @@index([status, createdAt])
   @@index([userId])
+}
+
+/// "Shop by condition" (e.g. Acid reflux & ulcers). A condition shows every product in its linked
+/// categories plus any products added to it one by one.
+model Condition {
+  id          Int                 @id @default(autoincrement())
+  name        String              @unique
+  slug        String              @unique
+  summary     String              @default("") // one line, shown on the card and in search results
+  description String              @default("") // a few short paragraphs (plain text)
+  faq         String              @default("") // one "Question? | Answer" per line
+  image       String?
+  position    Int                 @default(0)
+  isActive    Boolean             @default(true)
+  categories  ConditionCategory[]
+  products    ConditionProduct[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([isActive, position])
+}
+
+model ConditionCategory {
+  conditionId Int
+  categoryId  Int
+  condition   Condition @relation(fields: [conditionId], references: [id], onDelete: Cascade)
+  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([conditionId, categoryId])
+  @@index([categoryId])
+}
+
+model ConditionProduct {
+  conditionId Int
+  productId   Int
+  condition   Condition @relation(fields: [conditionId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([conditionId, productId])
+  @@index([productId])
 }
 
 model StockMovement {

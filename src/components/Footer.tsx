@@ -44,6 +44,7 @@ export async function Footer() {
               <li><Link href="/search" className={link}><ChevronRight className="h-3.5 w-3.5" /> All products</Link></li>
               <li><Link href="/search?sort=newest" className={link}><ChevronRight className="h-3.5 w-3.5" /> New arrivals</Link></li>
               <li><Link href="/search?sort=popular" className={link}><ChevronRight className="h-3.5 w-3.5" /> Best sellers</Link></li>
+              <li><Link href="/conditions" className={link}><ChevronRight className="h-3.5 w-3.5" /> Shop by condition</Link></li>
               <li><Link href="/wishlist" className={link}><ChevronRight className="h-3.5 w-3.5" /> Wishlist</Link></li>
               <li><Link href="/about-us" className={link}><ChevronRight className="h-3.5 w-3.5" /> About Us</Link></li>
               <li><Link href="/faq" className={link}><ChevronRight className="h-3.5 w-3.5" /> FAQ</Link></li>

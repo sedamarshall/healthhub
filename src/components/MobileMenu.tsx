@@ -25,6 +25,9 @@ export function MobileMenu({ categories }: { categories: Cat[] }) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto">
+              <Link href="/conditions" onClick={() => setOpen(false)} className="m-3 flex items-center justify-between rounded-xl bg-brand-50 px-4 py-3 text-[15px] font-semibold text-brand-700">
+                Shop by condition <ChevronDown className="h-4 w-4 -rotate-90" />
+              </Link>
               {categories.map((c) =>
                 c.children.length ? (
                   <details key={c.id} className="group border-b border-line">

@@ -4,6 +4,7 @@ import { getNav } from "@/lib/catalog";
 import { getCartCount } from "@/lib/cart";
 import { getSession } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
+import { getConditions } from "@/lib/conditions";
 import { kes } from "@/lib/utils";
 import { SearchBox } from "./SearchBox";
 import { CategoryIcon } from "./CategoryIcon";
@@ -29,8 +30,12 @@ export function Logo({ light = false }: { light?: boolean }) {
 // Nav links shown next to "Explore All Categories" (by category slug)
 const QUICK = ["multi-vitamins", "baby-and-mum", "skin-care", "first-aid"];
 
+/** Fewer quick links on narrower screens so the menu never runs under the Prescription button. */
+const quickHide = (i: number, withConditions: boolean) =>
+  withConditions ? (i >= 2 ? "hidden 2xl:block" : "hidden xl:block") : i >= 2 ? "hidden xl:block" : "";
+
 export async function Header() {
-  const [nav, count, session, s] = await Promise.all([getNav(), getCartCount(), getSession(), getSettings()]);
+  const [nav, count, session, s, conditions] = await Promise.all([getNav(), getCartCount(), getSession(), getSettings(), getConditions()]);
   const quick = QUICK.map((q) => nav.find((c) => c.slug === q)).filter((c): c is (typeof nav)[number] => !!c);
   const phone = s.phone;
   const tel = `tel:${phone.replace(/\s/g, "")}`;
@@ -106,8 +111,28 @@ export async function Header() {
           <nav className="flex min-w-0 flex-1 items-center gap-5 text-base font-semibold text-ink xl:gap-7" aria-label="Main">
             <Link href="/" className="text-brand-600">Home</Link>
             <Link href="/search" className="hover:text-brand-600">Shop</Link>
+            {conditions.length > 0 && (
+              <div className="group relative">
+                <Link href="/conditions" className="flex items-center gap-1 whitespace-nowrap hover:text-brand-600">
+                  Conditions <ChevronDown className="h-4 w-4" />
+                </Link>
+                <div className="invisible absolute left-0 top-full z-50 pt-4 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                  <div className="w-[520px] rounded-2xl border border-line bg-white p-4 shadow-xl">
+                    <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-muted">Shop by condition</p>
+                    <div className="grid grid-cols-2 gap-x-2">
+                      {conditions.slice(0, 16).map((c) => (
+                        <Link key={c.id} href={`/conditions/${c.slug}`} className="truncate rounded-lg px-2 py-1.5 text-sm font-normal text-ink hover:bg-well hover:text-brand-600">{c.name}</Link>
+                      ))}
+                    </div>
+                    <Link href="/conditions" className="mt-3 flex h-10 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700 hover:bg-brand-100">
+                      View all {conditions.length} conditions
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
             {quick.map((c, i) => (
-              <div key={c.id} className={`group relative ${i >= 2 ? "hidden xl:block" : ""}`}>
+              <div key={c.id} className={`group relative ${quickHide(i, conditions.length > 0)}`}>
                 <Link href={`/c/${c.slug}`} className="flex items-center gap-1 whitespace-nowrap hover:text-brand-600">
                   {c.name}
                   {c.children.length > 0 && <ChevronDown className="h-4 w-4" />}
