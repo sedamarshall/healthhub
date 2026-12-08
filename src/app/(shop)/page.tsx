@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { unstable_cache } from "next/cache";
 import { cardSelect, categoryCoverImages, getNav, reviveProducts, TAGS, visible } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
+import { storeGraph } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
 import { kes, saleActive } from "@/lib/utils";
 import { HeroSlider, type Slide } from "@/components/HeroSlider";
 import { getHomeBlocks } from "@/lib/home-blocks";
@@ -90,6 +92,7 @@ export default async function Home() {
 
   return (
     <>
+      <JsonLd data={storeGraph(settings)} />
       <section className="container-x pt-4 sm:pt-6"><HeroSlider slides={slides} /></section>
 
       <section className="container-x py-8">

@@ -2,20 +2,22 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { Breadcrumbs } from "@/components/Listing";
+import { JsonLd } from "@/components/JsonLd";
+import { faqGraph } from "@/lib/seo";
 
 /** Public content pages edited in Admin → Content Management. */
-const PAGES: Record<string, { kind: string; title: string }> = {
-  faq: { kind: "faq", title: "Frequently Asked Questions" },
-  "privacy-policy": { kind: "privacy", title: "Privacy Policy" },
-  terms: { kind: "terms", title: "Terms & Conditions" },
-  "about-us": { kind: "about", title: "About Us" },
+const PAGES: Record<string, { kind: string; title: string; description: string }> = {
+  faq: { kind: "faq", title: "Frequently Asked Questions", description: "Answers about ordering medicines online, prescriptions, delivery across Kenya, M-Pesa payment and returns at Health Hub Chemist." },
+  "privacy-policy": { kind: "privacy", title: "Privacy Policy", description: "How Health Hub Chemist collects, uses and protects your personal and health information." },
+  terms: { kind: "terms", title: "Terms & Conditions", description: "The terms for buying medicines and health products from Health Hub Chemist online." },
+  "about-us": { kind: "about", title: "About Us", description: "Health Hub Chemist is a licensed Kenyan pharmacy selling genuine medicines, vitamins and health products online, with delivery across Kenya." },
 };
 
 type Props = { params: Promise<{ page: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = PAGES[(await params).page];
-  return p ? { title: p.title } : {};
+  return p ? { title: p.title, description: p.description, alternates: { canonical: `/${(await params).page}` } } : {};
 }
 
 export default async function ContentPage({ params }: Props) {
@@ -26,6 +28,7 @@ export default async function ContentPage({ params }: Props) {
   return (
     <div className="container-x py-6">
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: meta.title }]} />
+      {meta.kind === "faq" && rows.length > 0 && <JsonLd data={faqGraph(rows)} />}
       <h1 className="section-title mb-8">{meta.title}</h1>
       {meta.kind === "faq" ? (
         <div className="max-w-4xl space-y-3">

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import { STORE } from "@/lib/config";
 import { getSettings } from "@/lib/settings";
+import { indexingAllowed } from "@/lib/seo";
 import "./globals.css";
 import "./theme-dark.css";
 import { themeBootScript } from "@/components/ThemeToggle";
@@ -16,6 +17,12 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(STORE.appUrl),
     title: { default: s.seoTitle, template: `%s | ${s.storeName}` },
     description: s.seoDescription,
+    applicationName: s.storeName,
+    // Link previews when a page is shared. Pages with their own picture (products) replace the image.
+    openGraph: { type: "website", siteName: s.storeName, locale: "en_KE", title: s.seoTitle, description: s.seoDescription, url: "/", images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: s.storeName }] },
+    twitter: { card: "summary_large_image", title: s.seoTitle, description: s.seoDescription, images: ["/brand/og.png"] },
+    // Preview / test addresses are kept out of search engines (see indexingAllowed).
+    ...(indexingAllowed() ? {} : { robots: { index: false, follow: false } }),
     icons: { icon: "/brand/favicon.png", apple: "/brand/favicon.png" },
     ...(s.googleVerification ? { verification: { google: s.googleVerification } } : {}),
   };

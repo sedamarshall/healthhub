@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, HomeIcon } from "./Icons";
+import { JsonLd } from "./JsonLd";
+import { breadcrumbGraph } from "@/lib/seo";
 
 export function SortBar({ base, params, total, shown }: { base: string; params: Record<string, string | undefined>; total: number; shown?: number }) {
   const sorts = [
@@ -65,6 +67,7 @@ export function Pagination({ base, params, page, pages }: { base: string; params
 export function Breadcrumbs({ items }: { items: { name: string; href?: string }[] }) {
   return (
     <nav aria-label="Breadcrumb" className="mb-6 text-[15px]">
+      <JsonLd data={breadcrumbGraph(items)} />
       <ol className="flex flex-wrap items-center gap-2">
         {items.map((c, i) => (
           <li key={i} className="flex items-center gap-2">

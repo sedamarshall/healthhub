@@ -39,7 +39,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: p.name,
     description: p.metaDescription ?? p.descriptionText.slice(0, 155),
     alternates: { canonical: `/p/${p.slug}` },
-    openGraph: { images: p.images[0] ? [p.images[0].url] : [] },
+    openGraph: { title: p.name, description: p.metaDescription ?? p.descriptionText.slice(0, 155), url: `/p/${p.slug}`, ...(p.images[0] ? { images: [{ url: p.images[0].url, alt: p.name }] } : {}) },
+    twitter: { card: p.images[0] ? "summary_large_image" : "summary", title: p.name, ...(p.images[0] ? { images: [p.images[0].url] } : {}) },
   };
 }
 
@@ -85,7 +86,19 @@ export default async function ProductPage({ params, searchParams }: Props) {
     description: p.descriptionText.slice(0, 500),
     ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
     ...(p.ratingCount ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.ratingAvg, reviewCount: p.ratingCount } } : {}),
-    offers: { "@type": "Offer", priceCurrency: "KES", price, availability: available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", url: `${STORE.appUrl}/p/${p.slug}` },
+    ...(cats[0] ? { category: cats.map((c) => c.name).join(" > ") } : {}),
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "KES",
+      price,
+      ...(saleActive(p) && p.saleEndsAt ? { priceValidUntil: p.saleEndsAt.toISOString().slice(0, 10) } : {}),
+      itemCondition: "https://schema.org/NewCondition",
+      availability: available ? (p.stockStatus === "special_order" ? "https://schema.org/BackOrder" : "https://schema.org/InStock") : "https://schema.org/OutOfStock",
+      url: `${STORE.appUrl}/p/${p.slug}`,
+      seller: { "@id": `${STORE.appUrl}/#pharmacy` },
+      shippingDetails: { "@type": "OfferShippingDetails", shippingDestination: { "@type": "DefinedRegion", addressCountry: "KE" } },
+    },
+    ...(p.rxClass === "pom" ? { additionalProperty: [{ "@type": "PropertyValue", name: "Prescription", value: "Prescription-only medicine: a pharmacist checks your prescription before payment" }] } : {}),
   };
 
   const additional: [string, React.ReactNode][] = [

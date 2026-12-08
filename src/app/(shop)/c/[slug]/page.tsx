@@ -20,7 +20,14 @@ async function load(slug: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await load((await params).slug);
   if (!c) return {};
-  return { title: c.name, description: `Shop ${c.name} online at Health Hub Chemist. Genuine products, fast delivery, pay with M-Pesa.`, alternates: { canonical: `/c/${c.slug}` } };
+  const inCat = { ...visible, categories: { some: { categoryId: c.id } } };
+  const [count, brands] = await Promise.all([
+    prisma.product.count({ where: inCat }),
+    prisma.product.groupBy({ by: ["brand"], where: { ...inCat, brand: { not: null } }, _count: { brand: true }, orderBy: { _count: { brand: "desc" } }, take: 4 }),
+  ]);
+  const names = brands.map((b) => b.brand).filter(Boolean);
+  const description = `Buy ${c.name.toLowerCase()} online in Kenya at Health Hub Chemist: ${count} genuine product${count === 1 ? "" : "s"}${names.length ? ` from brands like ${names.join(", ")}` : ""}. Same-day delivery in Nairobi, countrywide shipping, pay with M-Pesa or card.`;
+  return { title: c.name, description, alternates: { canonical: `/c/${c.slug}` }, openGraph: { title: `${c.name} | Health Hub Chemist`, description, url: `/c/${c.slug}`, images: [{ url: "/brand/og.png", width: 1200, height: 630 }] } };
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {
