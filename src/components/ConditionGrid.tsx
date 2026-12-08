@@ -11,6 +11,13 @@ export function ConditionGrid({ conditions }: { conditions: C[] }) {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   const shown = needle ? conditions.filter((c) => `${c.name} ${c.summary}`.toLowerCase().includes(needle)) : conditions;
+  if (!conditions.length) {
+    return (
+      <p className="rounded-2xl border border-line p-10 text-center text-muted">
+        Conditions are coming soon. Meanwhile, <Link href="/search" className="font-semibold text-brand-600">browse all products</Link> or ask one of our pharmacists for advice.
+      </p>
+    );
+  }
   return (
     <>
       <div className="mx-auto mb-8 max-w-md">
