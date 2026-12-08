@@ -49,7 +49,11 @@ export async function login(_prev: AuthState, form: FormData): Promise<AuthState
   const remember = form.get("rememberField") ? form.get("remember") === "on" : true;
   await setSession({ uid: user.id, role: user.role as "customer", name: user.name, email: user.email }, { remember });
   await linkCartToUser(user.id);
-  redirect(safeNext(form.get("next"), user.role === "customer" ? "/account" : "/admin"));
+  // Staff always land in the admin (dashboard, or the admin page they were sent from), even when they sign
+  // in from a shop page; customers go back where they were, or to their account, never to the admin.
+  const next = safeNext(form.get("next"), "");
+  if (user.role !== "customer") redirect(next.startsWith("/admin") ? next : "/admin");
+  redirect(next && !next.startsWith("/admin") ? next : "/account");
 }
 
 const registerSchema = z.object({
