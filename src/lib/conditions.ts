@@ -33,7 +33,7 @@ export const getConditions = cache(
             prisma.product.count({ where }),
             c.image ? null : prisma.product.findFirst({ where: { ...where, images: { some: {} } }, orderBy: [{ featured: "desc" }, { ratingCount: "desc" }], select: { images: { take: 1, orderBy: { position: "asc" }, select: { url: true } } } }),
           ]);
-          return { id: c.id, name: c.name, slug: c.slug, summary: c.summary, image: c.image ?? first?.images[0]?.url ?? null, count };
+          return { id: c.id, name: c.name, slug: c.slug, summary: c.summary, image: c.image ?? first?.images[0]?.url ?? null, ownImage: !!c.image, count };
         }),
       ).then((list) => list.filter((c) => c.count > 0));
     },
