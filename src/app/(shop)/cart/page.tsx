@@ -3,23 +3,19 @@ import Link from "next/link";
 import Image from "next/image";
 import { getCart, getCartCoupon } from "@/lib/cart";
 import { evaluateCoupon } from "@/lib/coupons";
-import { getSettings } from "@/lib/settings";
 import { canPurchase, kes, maxQty, saleActive } from "@/lib/utils";
 import { Breadcrumbs } from "@/components/Listing";
 import { Stars } from "@/components/ProductCard";
 import { WishlistButton } from "@/components/Wishlist";
 import { CartQty, CouponForm, ProceedToCheckout, RemoveAll, RemoveItem } from "@/components/CartLine";
-import { TruckIcon } from "@/components/Icons";
 
 export const metadata: Metadata = { title: "Shopping Cart", robots: { index: false } };
 
 export default async function CartPage() {
-  const [cart, code, s] = await Promise.all([getCart(), getCartCoupon(), getSettings()]);
+  const [cart, code] = await Promise.all([getCart(), getCartCoupon()]);
   const coupon = code && cart.items.length ? await evaluateCoupon(code, cart.subtotal) : null;
   const discount = coupon?.ok ? coupon.discount : 0;
-  const freeOver = Number(s.freeDeliveryOver);
   const unavailable = cart.items.filter((i) => !canPurchase(i.product) || (i.product.stockStatus === "in_stock" && i.qty > i.product.stockQty));
-  const payable = cart.subtotal - discount;
 
   if (!cart.items.length) {
     return (
@@ -130,15 +126,6 @@ export default async function CartPage() {
 
         <aside className="col-span-12 h-fit xl:col-span-4 xl:sticky xl:top-5">
           <div className="flex flex-col gap-y-6 rounded-2xl border border-line p-4 md:p-6">
-            {freeOver > 0 && <div className="inline-flex w-full items-center gap-x-2 rounded-[100px] bg-[rgba(161,15,228,0.08)] p-4 text-sm font-bold text-ink">
-              <TruckIcon className="h-6 w-6 shrink-0 text-brand-600" />
-              {payable >= freeOver ? (
-                <span>You&apos;ve unlocked <span className="text-base font-semibold text-brand-600">Free Delivery</span></span>
-              ) : (
-                <span>Spend {kes(freeOver - payable)} more for <span className="text-base font-semibold text-brand-600">Free Delivery</span></span>
-              )}
-            </div>}
-
             <div className="flex flex-col gap-y-6 rounded-2xl border border-line p-4 md:p-6">
               <h5 className="font-heading text-xl font-bold leading-[30px] text-ink">Order Summary</h5>
               <div>

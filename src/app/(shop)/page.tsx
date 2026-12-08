@@ -7,7 +7,7 @@ import { cardSelect, categoryCoverImages, getNav, reviveProducts, TAGS, visible 
 import { getSettings } from "@/lib/settings";
 import { storeGraph } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
-import { kes, saleActive } from "@/lib/utils";
+import { saleActive } from "@/lib/utils";
 import { HeroSlider, type Slide } from "@/components/HeroSlider";
 import { getHomeBlocks } from "@/lib/home-blocks";
 import { MiniProduct, ProductCard, ProductGrid, ProductRail, SectionHead } from "@/components/ProductCard";
@@ -35,7 +35,6 @@ function Band({ color, title, subtitle, children }: { color: string; title: stri
 
 export default async function Home() {
   const [nav, settings] = await Promise.all([getNav(), getSettings()]);
-  const FREE_DELIVERY_OVER = Number(settings.freeDeliveryOver);
   const bySlug = (s: string) => nav.find((c) => c.slug === s);
   const tabCats = ["multi-vitamins", "first-aid", "medical-diagnostic", "skin-care", "baby-and-mum"].map(bySlug).filter((c): c is NonNullable<typeof c> => !!c);
 
@@ -75,7 +74,7 @@ export default async function Home() {
     : builtInSlides;
 
   const features = [
-    { icon: <TruckIcon className="h-6 w-6" />, t: "Fast Delivery", d: `Same day in Nairobi.${FREE_DELIVERY_OVER > 0 ? ` Free over ${kes(FREE_DELIVERY_OVER)}` : ""}` },
+    { icon: <TruckIcon className="h-6 w-6" />, t: "Fast Delivery", d: "Same day in Nairobi, 1–4 days countrywide" },
     { icon: <HeadsetIcon className="h-6 w-6" />, t: "Pharmacist Support", d: "Licensed pharmacists ready to advise you" },
     { icon: <ShieldIcon className="h-6 w-6" />, t: "100% Genuine", d: "Sourced only from licensed suppliers" },
     { icon: <WalletIcon className="h-6 w-6" />, t: "Secure Payment", d: "M-Pesa, Airtel Money or card via iPay" },

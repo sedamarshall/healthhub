@@ -465,7 +465,7 @@ model ShippingMethod {
   title        String // e.g. "Flat Shipping Rate"
   note         String   @default("") // e.g. "Delivered in 1–3 days"
   fee          Int      @default(0) // KES
-  freeOver     Boolean  @default(true) // free when the order reaches the free-delivery amount
+  freeOver     Boolean  @default(true) // unused: the store has no free-delivery threshold (kept so no data is dropped)
   needsAddress Boolean  @default(true) // false for store pickup
   isActive     Boolean  @default(true)
   position     Int      @default(0)

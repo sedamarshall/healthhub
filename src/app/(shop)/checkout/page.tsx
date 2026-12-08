@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getCart, getCartCoupon } from "@/lib/cart";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { getSettings, paymentMethods } from "@/lib/settings";
+import { paymentMethods } from "@/lib/settings";
 import { evaluateCoupon } from "@/lib/coupons";
 import { getShippingOptions } from "@/lib/shipping";
 import { kes, saleActive } from "@/lib/utils";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Checkout", robots: { index: false } 
 export default async function CheckoutPage() {
   const cart = await getCart();
   if (!cart.items.length) redirect("/cart");
-  const [session, s, code, methods, shipping] = await Promise.all([getSession(), getSettings(), getCartCoupon(), paymentMethods(), getShippingOptions()]);
+  const [session, code, methods, shipping] = await Promise.all([getSession(), getCartCoupon(), paymentMethods(), getShippingOptions()]);
   const user = session ? await prisma.user.findUnique({ where: { id: session.uid } }) : null;
   const coupon = code ? await evaluateCoupon(code, cart.subtotal) : null;
   const [firstName, ...rest] = (user?.name ?? "").split(" ");
@@ -38,7 +38,6 @@ export default async function CheckoutPage() {
         subtotal={cart.subtotal}
         discount={coupon?.ok ? coupon.discount : 0}
         couponCode={coupon?.ok ? coupon.code : undefined}
-        freeOver={Number(s.freeDeliveryOver)}
         hasRx={cart.hasRx}
         noPayment={!methods.ipay}
         payMethods={methods}

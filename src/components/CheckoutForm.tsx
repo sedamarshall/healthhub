@@ -11,7 +11,7 @@ import { Field, FieldArea, FieldSelect } from "./Field";
 import { Turnstile } from "@/components/Turnstile";
 import { kes } from "@/lib/utils";
 
-type Zone = { id: string; group: string; title: string; note: string; fee: number; freeOver: boolean; needsAddress: boolean };
+type Zone = { id: string; group: string; title: string; note: string; fee: number; needsAddress: boolean };
 type Line = { id: number; name: string; qty: number; unit: string; was?: string; image?: string; rx: boolean };
 type Defaults = { firstName?: string; lastName?: string; email?: string; phone?: string; county?: string; city?: string; address1?: string; address2?: string };
 
@@ -91,14 +91,13 @@ function LoginBox() {
 }
 
 export function CheckoutForm({
-  zones, lines, subtotal, discount, couponCode, freeOver, hasRx, payMethods, defaults, signedIn, couponSlot, noPayment = false,
+  zones, lines, subtotal, discount, couponCode, hasRx, payMethods, defaults, signedIn, couponSlot, noPayment = false,
 }: {
   zones: Zone[];
   lines: Line[];
   subtotal: number;
   discount: number;
   couponCode?: string;
-  freeOver: number;
   hasRx: boolean;
   payMethods: { ipay: boolean };
   defaults: Defaults;
@@ -128,9 +127,8 @@ export function CheckoutForm({
     }
   }, [state]);
 
-  const z: Zone = zones.find((x) => x.id === zone) ?? zones[0] ?? { id: "", group: "", title: "No delivery option", note: "", fee: 0, freeOver: false, needsAddress: true };
-  const priceOf = (x: Zone) => (x.fee > 0 && x.freeOver && freeOver > 0 && subtotal - discount >= freeOver ? 0 : x.fee);
-  const fee = priceOf(z);
+  const z: Zone = zones.find((x) => x.id === zone) ?? zones[0] ?? { id: "", group: "", title: "No delivery option", note: "", fee: 0, needsAddress: true };
+  const fee = z.fee;
   const groups = zones.reduce<{ name: string; items: Zone[] }[]>((acc, x) => {
     const g = acc.find((a) => a.name === x.group);
     if (g) g.items.push(x); else acc.push({ name: x.group, items: [x] });
@@ -265,7 +263,7 @@ export function CheckoutForm({
                       {g.items.map((x) => (
                         <label key={x.id} className={option}>
                           <Choice name="zone" value={x.id} required checked={zone === x.id} onChange={() => setZone(x.id)} />
-                          <span className="flex-1">{x.title} - {priceOf(x) === 0 && x.fee > 0 ? "Free" : kes(priceOf(x))}{x.note && <span className="text-sm text-muted"> · {x.note}</span>}</span>
+                          <span className="flex-1">{x.title} - {kes(x.fee)}{x.note && <span className="text-sm text-muted"> · {x.note}</span>}</span>
                         </label>
                       ))}
                     </div>

@@ -20,7 +20,6 @@ export async function GET() {
     getConditions(),
   ]);
   const url = (p: string) => new URL(p, STORE.appUrl).toString();
-  const free = Number(s.freeDeliveryOver) || 0;
 
   const lines = [
     `# ${s.storeName}`,
@@ -35,7 +34,6 @@ export async function GET() {
     `- Email: ${s.email}`,
     ...(s.ppbLicence ? [`- Licensed by the Pharmacy and Poisons Board (Kenya), licence ${s.ppbLicence}`] : []),
     "- Delivery: same-day in Nairobi and countrywide shipping across Kenya",
-    ...(free > 0 ? [`- Free delivery on orders over KES ${free.toLocaleString("en-KE")}`] : []),
     "- Payment: M-Pesa, Airtel Money, Visa and Mastercard",
     "- Prescription-only medicines are dispensed after a pharmacist reviews an uploaded prescription",
     "- Prices are in Kenya shillings (KES)",

@@ -13,7 +13,6 @@ export const SETTING_DEFAULTS = {
   facebookUrl: "https://www.facebook.com/profile.php?id=61557605484864",
   instagramUrl: "https://www.instagram.com/healthhubke/",
   ppbLicence: process.env.PPB_LICENCE_NO || "",
-  freeDeliveryOver: String(process.env.FREE_DELIVERY_OVER || 5000),
   seoTitle: "Health Hub Chemist | Online Pharmacy & Health Shop",
   seoDescription: "Genuine medicines, vitamins, baby care, skin care and health products delivered across Kenya. Pay with M-Pesa, Airtel Money or card.",
   googleVerification: "",

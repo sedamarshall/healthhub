@@ -12,7 +12,7 @@ import { getSession, hashPassword, setSession } from "@/lib/auth";
 import { sniffType } from "@/lib/uploads";
 import { offerToLinkGuestOrders } from "@/lib/link-orders";
 import { allow, clientIp } from "@/lib/ratelimit";
-import { getSettings, paymentMethods } from "@/lib/settings";
+import { paymentMethods } from "@/lib/settings";
 import { evaluateCoupon } from "@/lib/coupons";
 import { getShippingOptions, shippingFee } from "@/lib/shipping";
 import { canPurchase, normalizeKenyanPhone } from "@/lib/utils";
@@ -78,7 +78,6 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
     return { error: issue.message, step: STEP_OF[String(issue.path[0])] ?? 6, fields };
   }
   const d = parsed.data;
-  const s = await getSettings();
   const zone = (await getShippingOptions()).find((z) => z.id === d.zone);
   if (!zone) return { error: "Choose a delivery method", step: 4, fields };
   const pickup = !zone.needsAddress;
@@ -163,7 +162,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   }
 
   const afterDiscount = cart.subtotal - discount;
-  const fee = shippingFee(zone, afterDiscount, Number(s.freeDeliveryOver));
+  const fee = shippingFee(zone);
   const accessToken = randomBytes(16).toString("hex");
   // Delivery address: the billing address unless "deliver to a different address" was chosen.
   const to = ship

@@ -5,7 +5,6 @@ import { getCartCount } from "@/lib/cart";
 import { getSession } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { getConditions } from "@/lib/conditions";
-import { kes } from "@/lib/utils";
 import { SearchBox } from "./SearchBox";
 import { CategoryIcon } from "./CategoryIcon";
 import { ThemeToggle } from "./ThemeToggle";
@@ -51,7 +50,7 @@ export async function Header() {
             <a href={tel} className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-ink">{phone}</a>
           </span>
           <span className="flex items-center gap-2 whitespace-nowrap">
-            <TruckIcon className="h-4 w-4" /> Free delivery over {kes(Number(s.freeDeliveryOver))}
+            <TruckIcon className="h-4 w-4" /> Fast delivery
             <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-ink">Same day</span>
             <span className="hidden sm:inline lg:hidden xl:inline">in Nairobi</span>
           </span>

@@ -101,7 +101,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
               <p>0{order.phone.slice(3)}</p>
               <p>{order.email}</p>
               <p>{order.address}{order.town ? `, ${order.town}` : ""}{order.county !== "-" ? `, ${order.county}` : ""}</p>
-              <p className="pt-2 font-semibold text-ink">{order.deliveryZone}{order.deliveryFee === 0 ? " · Free Delivery" : ""}</p>
+              <p className="pt-2 font-semibold text-ink">{order.deliveryZone}</p>
               {order.deliverySlot && <p>Preferred time: {order.deliverySlot}</p>}
             </div>
           </section>

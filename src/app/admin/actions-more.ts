@@ -295,10 +295,6 @@ export async function saveSettingsForm(_p: FormState, f: FormData): Promise<Form
   const values: Partial<Record<SettingKey, string>> = {};
   for (const k of keys) values[k] = String(f.get(k) ?? "").trim();
   for (const k of toggles) values[k] = f.get(k) === "on" ? "1" : "0";
-  for (const k of ["freeDeliveryOver"] as SettingKey[]) {
-    if (k in values && !/^\d+$/.test(values[k]!)) return { error: "Fees and thresholds must be whole numbers (KES)" };
-  }
-  if ("freeDeliveryOver" in values) revalidateTag("shipping");
   await saveSettings(values);
   revalidatePath("/", "layout");
   revalidateTag("catalog");
@@ -381,7 +377,6 @@ export async function saveShippingMethod(_p: FormState, f: FormData): Promise<Fo
     title: d.title,
     note: d.note,
     fee: Number(d.fee),
-    freeOver: f.get("freeOver") === "on",
     needsAddress: f.get("needsAddress") === "on",
     isActive: f.get("isActive") === "on",
     position: d.position ? Number(d.position) : ((await prisma.shippingMethod.aggregate({ _max: { position: true } }))._max.position ?? 0) + 1,

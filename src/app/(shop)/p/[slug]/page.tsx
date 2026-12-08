@@ -72,7 +72,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const available = canPurchase(p);
   const price = effectivePrice(p);
   const off = discountPct(p);
-  const deliveryText = p.stockStatus === "special_order" ? "Ships in 2–3 days" : `Same day in Nairobi, 1–4 days countrywide.${Number(s.freeDeliveryOver) > 0 ? ` Free over ${kes(Number(s.freeDeliveryOver))}` : ""}`;
+  const deliveryText = p.stockStatus === "special_order" ? "Ships in 2–3 days" : "Same day in Nairobi, 1–4 days countrywide.";
   const stockText = p.stockStatus === "special_order" ? "Available to order" : available ? (p.stockQty <= 5 ? `Only ${p.stockQty} left` : "In stock") : "Out of stock";
   const countOf = (r: number) => dist.find((d) => d.rating === r)?._count._all ?? 0;
   const maxCount = Math.max(1, ...[1, 2, 3, 4, 5].map(countOf));
@@ -173,7 +173,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
             <dl className="mt-6 space-y-4">
               <div className="flex flex-wrap gap-x-4">
-                <dt className="font-semibold text-ink">Free Shipping:</dt>
+                <dt className="font-semibold text-ink">Delivery:</dt>
                 <dd className="text-muted">{deliveryText}</dd>
               </div>
               <div className="flex gap-4">

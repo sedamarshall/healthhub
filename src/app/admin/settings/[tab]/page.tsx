@@ -81,7 +81,7 @@ export default async function SettingsPage({ params, searchParams }: { params: P
         </div>
       )}
 
-      {tab === "shipping" && <ShippingTab freeOver={s.freeDeliveryOver} edit={Number(edit) || 0} />}
+      {tab === "shipping" && <ShippingTab edit={Number(edit) || 0} />}
 
       {tab === "email" && <EmailTab storeEmail={s.email} preview={EMAIL_CATALOGUE.some((e) => e.key === preview) ? preview! : "placed"} />}
 
@@ -169,7 +169,7 @@ function PaymentCard({ logo, name, toggle, enabled, rows, ready }: { logo: React
   );
 }
 
-async function ShippingTab({ freeOver, edit }: { freeOver: string; edit: number }) {
+async function ShippingTab({ edit }: { edit: number }) {
   const methods = await prisma.shippingMethod.findMany({ orderBy: [{ position: "asc" }, { id: "asc" }] });
   const editing = edit ? methods.find((m) => m.id === edit) : undefined;
   const arrow = "inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#212529] hover:bg-[#f4f6f8] disabled:opacity-25";
@@ -179,7 +179,7 @@ async function ShippingTab({ freeOver, edit }: { freeOver: string; edit: number 
     <div className="space-y-6">
       <Section title="Delivery Methods">
         <p className="-mt-3 mb-5 text-sm text-[#495057]">These are the options customers choose from at checkout, shown under their group heading in this order.</p>
-        <DataTable head={["Order", "Method", "Group", "Fee", "Free over threshold", "Needs address", "Status", "Action"]} empty={!methods.length}>
+        <DataTable head={["Order", "Method", "Group", "Fee", "Needs address", "Status", "Action"]} empty={!methods.length}>
           {methods.map((m, i) => (
             <tr key={m.id} className={m.isActive ? "" : "opacity-60"}>
               <td>
@@ -191,7 +191,6 @@ async function ShippingTab({ freeOver, edit }: { freeOver: string; edit: number 
               <td><p className="font-semibold">{m.title}</p>{m.note && <p className="text-xs text-[#919eab]">{m.note}</p>}</td>
               <td>{m.group}</td>
               <td className="whitespace-nowrap font-semibold">{kes(m.fee)}</td>
-              <td>{yes(m.freeOver)}</td>
               <td>{yes(m.needsAddress)}</td>
               <td>
                 <form action={toggleShippingMethod}>
@@ -223,9 +222,8 @@ async function ShippingTab({ freeOver, edit }: { freeOver: string; edit: number 
               <FInput label="Fee (KES, 0 for free)" name="fee" type="number" min={0} step={1} defaultValue={editing?.fee ?? 0} required />
               <FInput label="Short note (optional, e.g. 1-3 days)" name="note" defaultValue={editing?.note} maxLength={120} />
               <FInput label="Sort order (optional)" name="position" type="number" min={0} defaultValue={editing?.position} />
-              <div className="grid gap-4 rounded-2xl border border-[rgba(145,158,171,0.2)] p-4 sm:col-span-2 md:grid-cols-3">
+              <div className="grid gap-4 rounded-2xl border border-[rgba(145,158,171,0.2)] p-4 sm:col-span-2 md:grid-cols-2">
                 <Toggle name="needsAddress" defaultChecked={editing?.needsAddress ?? true} label="Needs a delivery address" hint="Turn off for store pickup" />
-                <Toggle name="freeOver" defaultChecked={editing?.freeOver ?? true} label="Free over threshold" hint={`Free when the order reaches ${kes(Number(freeOver))}`} />
                 <Toggle name="isActive" defaultChecked={editing?.isActive ?? true} label="Active" hint="Show at checkout" />
               </div>
             </div>
@@ -234,14 +232,6 @@ async function ShippingTab({ freeOver, edit }: { freeOver: string; edit: number 
         </ActionForm>
       </div>
 
-      <ActionForm action={saveSettingsForm}>
-        <Keys keys={["freeDeliveryOver"]} />
-        <Section title="Free Delivery">
-          <FInput label="Free delivery on orders over (KES, 0 to switch off)" name="freeDeliveryOver" type="number" min={0} defaultValue={freeOver} required className="max-w-md" />
-          <p className="mt-3 text-xs text-[#919eab]">Applies to methods with &ldquo;Free over threshold&rdquo; on. Also shown in the shop&apos;s top bar.</p>
-        </Section>
-        <SaveButtons saveLabel="Save Changes" />
-      </ActionForm>
     </div>
   );
 }
