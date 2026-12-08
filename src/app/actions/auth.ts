@@ -6,7 +6,8 @@ import { prisma } from "@/lib/db";
 import { checkPassword, clearSession, hashPassword, needsRehash, setSession } from "@/lib/auth";
 import { normalizeKenyanPhone } from "@/lib/utils";
 import { safeNext } from "@/lib/safe-redirect";
-import { linkCartToUser } from "@/lib/cart";
+import { CART_COOKIE, COUPON_COOKIE, linkCartToUser } from "@/lib/cart";
+import { cookies } from "next/headers";
 import { allow, clientIp, hitsFor, resetHits } from "@/lib/ratelimit";
 import { turnstileOn, verifyTurnstile } from "@/lib/turnstile";
 import { offerToLinkGuestOrders } from "@/lib/link-orders";
@@ -81,5 +82,9 @@ export async function register(_prev: AuthState, form: FormData): Promise<AuthSt
 
 export async function logout() {
   await clearSession();
+  // A shared phone or PC: the next person shouldn't see (or inherit) this cart and coupon.
+  const jar = await cookies();
+  jar.delete(CART_COOKIE);
+  jar.delete(COUPON_COOKIE);
   redirect("/");
 }

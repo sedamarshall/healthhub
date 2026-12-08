@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
-import { cardSelect, searchScore, searchWhere, SORTS, visible, withStockFirst, type CardProduct } from "@/lib/catalog";
+import { cardSelect, pageParam, pickSort, searchScore, searchWhere, visible, withStockFirst, type CardProduct } from "@/lib/catalog";
 import { canPurchase } from "@/lib/utils";
 import { allow, clientIp } from "@/lib/ratelimit";
 import { ProductGrid } from "@/components/ProductCard";
@@ -22,7 +22,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const q = first(sp.q as string | string[] | undefined).slice(0, 80);
   const limited = !!q && !(await allow(`searchpage:${await clientIp()}`, 40, 60_000));
-  const page = Math.max(1, Number(sp.page) || 1);
+  const page = pageParam(sp.page);
   let where = { ...(q ? searchWhere(q) : visible), ...listingFilters(sp) };
   // Nothing by name/brand? Try category names too ("baby food" finds the Baby & Mum range).
   if (q && !limited && !(await prisma.product.count({ where }))) where = { ...searchWhere(q, { categories: true }), ...listingFilters(sp) };
@@ -43,7 +43,7 @@ export default async function SearchPage({ searchParams }: Props) {
   } else {
     [total, products] = await Promise.all([
       prisma.product.count({ where }),
-      prisma.product.findMany({ where, select: cardSelect, orderBy: withStockFirst(SORTS[sp.sort ?? "popular"] ?? SORTS.popular), skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
+      prisma.product.findMany({ where, select: cardSelect, orderBy: withStockFirst(pickSort(sp.sort)), skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
     ]);
   }
   const params = { q: q || undefined, sort: sp.sort, instock: sp.instock, minp: sp.minp, maxp: sp.maxp };

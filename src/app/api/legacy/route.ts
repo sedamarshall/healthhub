@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
 
   if (route === "product/product") {
     const id = Number(sp.get("product_id"));
-    if (id) {
+    if (Number.isSafeInteger(id) && id > 0) {
       const manual = await prisma.redirect.findUnique({ where: { from: `product/${id}` } });
       if (manual) {
         await prisma.redirect.update({ where: { from: manual.from }, data: { hits: { increment: 1 } } });
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
     if (c?.isActive) return go(`/c/${c.slug}`);
     // fall back to the deepest known part of the path
     const last = path.split("_").pop();
-    const byId = last ? await prisma.category.findUnique({ where: { legacyId: Number(last) }, select: { slug: true, isActive: true } }) : null;
+    const byId = last && /^\d{1,9}$/.test(last) ? await prisma.category.findUnique({ where: { legacyId: Number(last) }, select: { slug: true, isActive: true } }) : null;
     return go(byId?.isActive ? `/c/${byId.slug}` : "/");
   }
 

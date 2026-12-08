@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { cardSelect, SORTS, visible, withStockFirst } from "@/lib/catalog";
+import { cardSelect, pageParam, pickSort, visible, withStockFirst } from "@/lib/catalog";
 import { ProductGrid } from "@/components/ProductCard";
 import { Breadcrumbs, Pagination, SortBar } from "@/components/Listing";
 import { ShopSidebar, listingFilters } from "@/components/ShopSidebar";
@@ -29,11 +29,11 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const cat = await load(slug);
   if (!cat || !cat.isActive) notFound();
 
-  const page = Math.max(1, Number(sp.page) || 1);
+  const page = pageParam(sp.page);
   const where = { ...visible, categories: { some: { categoryId: cat.id } }, ...listingFilters(sp) };
   const [total, products] = await Promise.all([
     prisma.product.count({ where }),
-    prisma.product.findMany({ where, select: cardSelect, orderBy: withStockFirst(SORTS[sp.sort ?? "popular"] ?? SORTS.popular), skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
+    prisma.product.findMany({ where, select: cardSelect, orderBy: withStockFirst(pickSort(sp.sort)), skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
   ]);
   const trail = [cat.parent?.parent?.parent, cat.parent?.parent, cat.parent]
     .filter((c): c is NonNullable<typeof c> => !!c)

@@ -1,5 +1,7 @@
 "use client";
 
+import { keepFields } from "@/lib/keep-form";
+
 import { useActionState } from "react";
 import { trackOrder, type TrackState } from "@/app/actions/track";
 import { Field } from "./Field";
@@ -7,7 +9,7 @@ import { Field } from "./Field";
 export function TrackOrderForm() {
   const [state, action, pending] = useActionState<TrackState, FormData>(trackOrder, {});
   return (
-    <form action={action} className="space-y-4 p-6 sm:p-8">
+    <form onSubmit={keepFields(action)} className="space-y-4 p-6 sm:p-8">
       <p className="text-muted">Enter your order number (from your confirmation email) and the phone number you used at checkout.</p>
       <Field label="Order number, e.g. HH2611241234" name="number" required autoComplete="off" defaultValue={state.number} />
       <Field label="Phone number" name="phone" type="tel" inputMode="tel" required autoComplete="tel" defaultValue={state.phone} />

@@ -77,7 +77,8 @@ export function ProductForm({
       <Section title="Pricing & Stock">
         <div className="grid gap-4 sm:grid-cols-3 sm:gap-6">
           <FInput label="Price (KES)" name="price" type="number" min={0} step={1} required defaultValue={values.price} />
-          <FInput label="Stock Quantity" name="stockQty" type="number" min={0} step={1} defaultValue={values.stockQty} />
+          <FInput label="Stock Quantity" name="stockQty" type="number" min={0} step={1} defaultValue={values.stockQty} required />
+          {values.id ? <input type="hidden" name="stockQtyOrig" value={values.stockQty} /> : null}
           <FSelect label="Availability" name="stockStatus" defaultValue={values.stockStatus}>
             <option value="in_stock">In stock</option>
             <option value="out_of_stock">Out of stock</option>

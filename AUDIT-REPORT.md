@@ -121,3 +121,58 @@ Checked on **28 pages × 3 screen widths** (phone 375 px, tablet 768 px, laptop 
    2. Mark it shipped and then delivered.
    3. Check that the emails arrive.
    4. Delete the test order.
+
+---
+
+# Final pre-launch audit (8 December 2026)
+
+Two independent code reviews (shop and admin), then fixes, a production build, the full test suites, a 45-page browser sweep (phone/tablet/laptop) and timing.
+
+## Bugs fixed
+
+**Shop**
+| Bug | Fix |
+|---|---|
+| A coupon that stopped applying (min spend, expired, used up) got stuck in the cart and blocked checkout for 7 days | Cart shows **Remove** for it; checkout removes it and asks the customer to check the new total |
+| Every add-to-cart cleared the site-wide caches (home page, menus, settings) for every visitor | Cart actions no longer clear caches; the page refreshes itself |
+| Server timezone (UTC on most VPS) shifted sale/coupon times, order dates and monthly reports by 3 hours | The app runs in Africa/Nairobi time itself (`src/instrumentation.ts`) |
+| Free-delivery banner ignored the coupon discount and showed "Free over KES 0" when switched off | Uses the discounted total; hidden when free delivery is off |
+| A coupon worth more than the order made a KES 0 order iPay can't take | Refused with a clear message |
+| Logging out left the cart and coupon for the next person on a shared device | Cleared on logout; signing in only takes over an anonymous cart |
+| Cart allowed a quantity above current stock until the last checkout step | Flagged on the cart page |
+| `?sort=constructor`, `?page=1e400`, odd old OpenCart links → error page | Fall back safely |
+| "On sale" home rail showed ended or future sales | Only running sales |
+| Sign-in redirect dropped the query string (e.g. the "link my orders" email) | Kept |
+| Checkout errors sent the typed password back to the browser | Never returned |
+| No friendly error page | Added shop and last-resort error pages |
+| Forms (login, register, contact, account, reviews, all admin forms) wiped everything typed after an error | Values are kept |
+
+**Admin**
+| Bug | Fix |
+|---|---|
+| Refunds could never be approved, paid or rejected (status name mismatch) | Fixed |
+| Approving a prescription on a cancelled order reopened it and told the customer to pay | Cancelling closes the prescription; approval needs an order still waiting |
+| Brand/tag differing only in case crashed the product save (and could leave a product with no tags) | Existing brand/tag reused; clear message in brand/tag editors |
+| Saving a product overwrote stock sold while the form was open | Only the change typed in the stock box is applied |
+| Cancelled orders counted as sales on the dashboard, reports, exports and customer totals | Excluded |
+| Restocking a cancelled order left the product "out of stock" | Becomes buyable again |
+| A category could be moved inside its own sub-category (both disappeared) | Refused |
+| Empty stock box set stock to 0 | Ignored |
+| Double-clicked deletes showed an error page | Safe |
+| Too many large photos at once crashed the save | Clear message before uploading |
+| Maintenance "back at" time never reopened the shop | Reopens automatically |
+| Flash-sale SKUs typed in a different case were "unknown" | Matched |
+| Category list pagination could repeat/skip rows; review moderation didn't refresh cached ratings; CSV guard missed tab/CR | Fixed |
+
+## Speed
+- Production build: pages answer in **0.07–0.3 s** (home 0.3–0.5 s); compressed HTML 50–150 KB; page JavaScript 103–129 KB.
+- Product images: all WebP, ~26 KB average. Image sizes capped at 1920 px (were up to 3840 px), so pages are lighter and the server no longer makes oversized copies.
+- Cart and search no longer load product descriptions they don't show.
+
+## Checks
+Types 0 errors · lint 0 · build OK · unit **14/14** · end-to-end **14/14** · browser sweep 45/45 with no overflow, broken images or errors.
+
+## Known, not changed today
+- Flash sales replace a product's own discount while they run (restoring it needs a schema change).
+- Partial refunds aren't subtracted from sales totals (cancelled orders are).
+- Admin top-products report and dashboard charts add up in code; fine at current volume.

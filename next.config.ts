@@ -29,6 +29,10 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/webp"],
     minimumCacheTTL: 31536000,
+    // Product photos never show wider than ~640px (1920 for the home slider). The defaults go up to 3840px,
+    // which made every card list 10 sizes and let the server spend CPU making huge copies nobody needs.
+    deviceSizes: [640, 828, 1200, 1920],
+    imageSizes: [32, 64, 96, 128, 256, 384],
   },
   experimental: { serverActions: { bodySizeLimit: "12mb" } },
   poweredByHeader: false,

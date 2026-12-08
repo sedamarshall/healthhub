@@ -106,6 +106,17 @@ export const SORTS: Record<string, Prisma.ProductOrderByWithRelationInput[]> = {
   name: [{ name: "asc" }],
 };
 
+/** A sort from the address bar, or the default (never an inherited name like "constructor"). */
+export function pickSort(s?: string) {
+  return s && Object.hasOwn(SORTS, s) ? SORTS[s] : SORTS.popular;
+}
+
+/** A page number from the address bar: a whole number from 1 to 10,000. */
+export function pageParam(v?: string) {
+  const n = Math.floor(Number(v));
+  return Number.isSafeInteger(n) && n > 0 ? Math.min(n, 10_000) : 1;
+}
+
 /** In-stock / special-order products first, then out of stock. */
 export function withStockFirst(order: Prisma.ProductOrderByWithRelationInput[]) {
   return [{ stockStatus: "asc" } as Prisma.ProductOrderByWithRelationInput, ...order];

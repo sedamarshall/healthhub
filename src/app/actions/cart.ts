@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { cookies } from "next/headers";
 import { COUPON_COOKIE, getCart, getCartId, getOrCreateCartId } from "@/lib/cart";
@@ -25,7 +24,6 @@ export async function addToCart(productId: number, qty = 1): Promise<CartResult>
     create: { cartId, productId, qty: next },
     update: { qty: next },
   });
-  revalidatePath("/", "layout");
   return { ok: true, message: "Added to cart" };
 }
 
@@ -36,7 +34,6 @@ export async function updateCartItem(itemId: number, qty: number): Promise<CartR
   if (!item) return { ok: false, message: "Item not found" };
   if (qty <= 0) await prisma.cartItem.delete({ where: { id: item.id } });
   else await prisma.cartItem.update({ where: { id: item.id }, data: { qty: Math.min(Math.floor(qty), maxQty(item.product) || 1) } });
-  revalidatePath("/", "layout");
   return { ok: true, message: "Cart updated" };
 }
 
@@ -47,7 +44,6 @@ export async function removeCartItem(itemId: number): Promise<CartResult> {
 export async function clearCart(): Promise<CartResult> {
   const cartId = await getCartId();
   if (cartId) await prisma.cartItem.deleteMany({ where: { cartId } });
-  revalidatePath("/", "layout");
   return { ok: true, message: "Cart cleared" };
 }
 
@@ -56,14 +52,12 @@ export async function applyCoupon(code: string): Promise<CartResult> {
   const jar = await cookies();
   if (!code.trim()) {
     jar.delete(COUPON_COOKIE);
-    revalidatePath("/", "layout");
     return { ok: true, message: "Coupon removed" };
   }
   const cart = await getCart();
   const r = await evaluateCoupon(code, cart.subtotal);
   if (!r.ok) return { ok: false, message: r.message };
   jar.set(COUPON_COOKIE, r.code, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7 });
-  revalidatePath("/", "layout");
   return { ok: true, message: `Coupon applied: ${r.title}` };
 }
 

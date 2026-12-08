@@ -1,5 +1,7 @@
 "use client";
 
+import { keepFields } from "@/lib/keep-form";
+
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { login, type AuthState } from "@/app/actions/auth";
@@ -13,7 +15,7 @@ export function SignInForm({ next }: { next: string }) {
   const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(true);
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={keepFields(action)} className="space-y-4">
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="rememberField" value="1" />
       <div className="relative">

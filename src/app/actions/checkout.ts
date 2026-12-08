@@ -69,8 +69,10 @@ function orderNumber() {
 }
 
 export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<CheckoutState> {
-  const fields = Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>;
-  const parsed = schema.safeParse(fields);
+  const input = Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>;
+  // `fields` goes back to the browser on an error so the form keeps its values: never the passwords.
+  const fields = Object.fromEntries(Object.entries(input).filter(([k]) => k !== "password" && k !== "confirm"));
+  const parsed = schema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return { error: issue.message, step: STEP_OF[String(issue.path[0])] ?? 6, fields };
@@ -119,7 +121,10 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   let couponCode: string | null = null;
   if (code) {
     const r = await evaluateCoupon(code, cart.subtotal);
-    if (!r.ok) return { error: `Coupon: ${r.message}. Remove it in your cart to continue.`, fields };
+    if (!r.ok) {
+      (await cookies()).delete(COUPON_COOKIE);
+      return { error: `Coupon ${code.toUpperCase()} no longer applies (${r.message}), so we removed it. Check your total and place the order again.`, step: 6, fields };
+    }
     discount = r.discount;
     couponCode = r.code;
   }

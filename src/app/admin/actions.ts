@@ -60,17 +60,21 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
   const saleStartsAt = salePrice !== null ? toDate(d.saleStartsAt) : null;
   const saleEndsAt = salePrice !== null ? toDate(d.saleEndsAt) : null;
   if (saleStartsAt && saleEndsAt && saleEndsAt <= saleStartsAt) return { error: "The discount must end after it starts" };
-  if (d.brand) await prisma.brand.upsert({ where: { name: d.brand }, create: { name: d.brand, slug: slugify(d.brand) }, update: {} });
+  let brandName = d.brand || null;
+  if (brandName) {
+    const bslug = slugify(brandName);
+    const known = await prisma.brand.findFirst({ where: { OR: [{ name: brandName }, { slug: bslug }] } });
+    brandName = known ? known.name : (await prisma.brand.create({ data: { name: brandName, slug: bslug } })).name;
+  }
 
   const data = {
     name: d.name,
     slug,
-    brand: d.brand || null,
+    brand: brandName,
     price: d.price,
     salePrice,
     saleStartsAt,
     saleEndsAt,
-    stockQty: d.stockQty,
     stockStatus: d.stockStatus,
     rxClass: d.rxClass,
     status: d.status,
@@ -99,13 +103,19 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
   if (id) {
     const before = await prisma.product.findUnique({ where: { id } });
     if (!before) return { error: "Product not found" };
-    await prisma.product.update({ where: { id }, data: { ...data, ...(d.sku ? { sku: d.sku } : {}) } });
-    if (before.stockQty !== d.stockQty) {
-      await prisma.stockMovement.create({ data: { productId: id, delta: d.stockQty - before.stockQty, reason: "adjustment", userEmail: s.email } });
+    // Stock: apply only what the admin changed in the field, so units sold while the form was open stay sold.
+    const orig = Number(form.get("stockQtyOrig"));
+    const delta = d.stockQty - (Number.isFinite(orig) && form.get("stockQtyOrig") !== null ? orig : before.stockQty);
+    const newQty = Math.max(0, before.stockQty + delta);
+    // Raising stock from 0 makes an "out of stock" product buyable again (unless availability was changed too).
+    const status = delta > 0 && newQty > 0 && d.stockStatus === "out_of_stock" && before.stockStatus === "out_of_stock" ? "in_stock" : d.stockStatus;
+    await prisma.product.update({ where: { id }, data: { ...data, stockQty: newQty, stockStatus: status, ...(d.sku ? { sku: d.sku } : {}) } });
+    if (newQty !== before.stockQty) {
+      await prisma.stockMovement.create({ data: { productId: id, delta: newQty - before.stockQty, reason: "adjustment", userEmail: s.email } });
     }
     productId = id;
   } else {
-    const created = await prisma.product.create({ data: { ...data, sku: d.sku || `TMP-${Date.now()}` } });
+    const created = await prisma.product.create({ data: { ...data, stockQty: d.stockQty, sku: d.sku || `TMP-${Date.now()}` } });
     if (!d.sku) await prisma.product.update({ where: { id: created.id }, data: { sku: `HHN${String(created.id).padStart(5, "0")}` } });
     if (d.stockQty > 0) await prisma.stockMovement.create({ data: { productId: created.id, delta: d.stockQty, reason: "restock", userEmail: s.email } });
     productId = created.id;
@@ -118,8 +128,9 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
   const tagNames = [...new Set(String(form.get("tags") ?? "").split(",").map((t) => t.trim()).filter(Boolean))].slice(0, 20);
   await prisma.productTag.deleteMany({ where: { productId } });
   for (const name of tagNames) {
-    const tag = await prisma.tag.upsert({ where: { name }, create: { name, slug: slugify(name) }, update: {} });
-    await prisma.productTag.create({ data: { productId, tagId: tag.id } });
+    const tslug = slugify(name);
+    const tag = (await prisma.tag.findFirst({ where: { OR: [{ name }, { slug: tslug }] } })) ?? (await prisma.tag.create({ data: { name, slug: tslug } }));
+    await prisma.productTag.upsert({ where: { productId_tagId: { productId, tagId: tag.id } }, create: { productId, tagId: tag.id }, update: {} });
   }
 
   if (coverUrl) {
@@ -142,7 +153,9 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
 
 export async function deleteProductImage(imageId: number) {
   await requireStaff(["admin"]);
-  const img = await prisma.productImage.delete({ where: { id: imageId } });
+  const img = await prisma.productImage.findUnique({ where: { id: imageId } });
+  if (!img) return;
+  await prisma.productImage.deleteMany({ where: { id: imageId } });
   await deleteUploaded(img.url);
   revalidatePath("/admin", "layout");
   revalidateTag("catalog");
@@ -184,6 +197,7 @@ export async function bulkProducts(form: FormData) {
 export async function setStock(form: FormData) {
   const s = await requireStaff(["admin"]);
   const id = Number(form.get("id"));
+  if (String(form.get("qty") ?? "").trim() === "") return;
   const qty = Math.max(0, Math.floor(Number(form.get("qty"))));
   const product = await prisma.product.findUnique({ where: { id } });
   if (!product || Number.isNaN(qty)) return;
@@ -205,6 +219,13 @@ export async function saveCategory(_prev: FormState, form: FormData): Promise<Fo
   const parentId = Number(form.get("parentId")) || null;
   if (name.length < 2) return { error: "Name is required" };
   if (id && parentId === id) return { error: "A category can't be its own parent" };
+  if (id && parentId) {
+    // walk up from the chosen parent: finding this category means it would sit inside itself
+    for (let p: number | null = parentId, n = 0; p && n < 50; n++) {
+      if (p === id) return { error: "A category can't go inside one of its own sub-categories" };
+      p = (await prisma.category.findUnique({ where: { id: p }, select: { parentId: true } }))?.parentId ?? null;
+    }
+  }
   let slug = slugify(String(form.get("slug") || name));
   if (await prisma.category.findFirst({ where: { slug, NOT: id ? { id } : undefined } })) slug = `${slug}-${Date.now().toString().slice(-4)}`;
   const data = { name, slug, parentId, isActive: form.get("isActive") === "on", position: Number(form.get("position")) || 0 };
@@ -250,7 +271,14 @@ export async function updateOrderStatus(form: FormData) {
   // Only move it if nobody else changed it meanwhile (two clicks on Cancel must not restock twice).
   const moved = await prisma.order.updateMany({ where: { id, status: order.status }, data: { status } });
   if (!moved.count) return;
-  if (status === "cancelled") await restockOrder(id, s.email);
+  if (status === "cancelled") {
+    await restockOrder(id, s.email);
+    if (order.rxStatus === "pending") {
+      await prisma.order.update({ where: { id }, data: { rxStatus: "rejected", rxNote: "Order cancelled" } });
+      await prisma.prescription.updateMany({ where: { orderId: id, status: "pending" }, data: { status: "rejected", reviewedBy: s.email, reviewedAt: new Date(), note: "Order cancelled" } });
+    }
+    revalidateTag("catalog"); // stock came back
+  }
   if (status === "shipped" || status === "delivered" || status === "cancelled") notifyOrder(id, status);
   revalidatePath(`/admin/orders/${id}`);
   revalidatePath("/admin", "layout");
@@ -278,7 +306,7 @@ export async function reviewPrescription(form: FormData) {
   const note = String(form.get("note") ?? "").trim().slice(0, 500) || null;
   if (!["approved", "rejected"].includes(decision)) return;
   const order = await prisma.order.findUnique({ where: { id: orderId } });
-  if (!order || order.rxStatus !== "pending") return;
+  if (!order || order.rxStatus !== "pending" || order.status !== "awaiting_rx") return;
   await prisma.$transaction([
     prisma.prescription.updateMany({ where: { orderId }, data: { status: decision, reviewedBy: s.email, reviewedAt: new Date(), note } }),
     prisma.order.update({
@@ -301,7 +329,7 @@ export async function deleteProduct(form: FormData) {
   if (used) await prisma.product.update({ where: { id }, data: { status: "archived", featured: false } });
   else {
     const imgs = await prisma.productImage.findMany({ where: { productId: id } });
-    await prisma.product.delete({ where: { id } });
+    await prisma.product.deleteMany({ where: { id } });
     for (const i of imgs) await deleteUploaded(i.url);
   }
   revalidatePath("/", "layout");

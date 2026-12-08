@@ -21,7 +21,7 @@ export default async function CategoriesList({ searchParams }: { searchParams: P
     prisma.category.count({ where }),
     prisma.category.findMany({
       where,
-      orderBy: [{ position: "asc" }],
+      orderBy: [{ position: "asc" }, { id: "asc" }],
       skip: (page - 1) * PER,
       take: PER,
       include: {

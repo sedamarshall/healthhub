@@ -37,7 +37,7 @@ async function profitSeries(period: Period) {
   }
   const start = buckets[0].from;
   const [paid, refunds] = await Promise.all([
-    prisma.order.findMany({ where: { paidAt: { gte: start } }, select: { total: true, paidAt: true } }),
+    prisma.order.findMany({ where: { status: { not: "cancelled" }, paidAt: { gte: start } }, select: { total: true, paidAt: true } }),
     prisma.refund.findMany({ where: { status: "refunded", updatedAt: { gte: start } }, select: { amount: true, updatedAt: true } }),
   ]);
   return {

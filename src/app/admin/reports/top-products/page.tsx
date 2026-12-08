@@ -18,7 +18,7 @@ export default async function TopProducts({ searchParams }: { searchParams: Prom
   const from = new Date(Date.now() - days * 86400000);
   const sold = await prisma.orderItem.groupBy({
     by: ["productId"],
-    where: { productId: { not: null }, order: { paymentStatus: "paid", paidAt: { gte: from } } },
+    where: { productId: { not: null }, order: { paymentStatus: "paid", status: { not: "cancelled" }, paidAt: { gte: from } } },
     _sum: { qty: true },
     orderBy: { _sum: { qty: "desc" } },
   });
@@ -32,7 +32,7 @@ export default async function TopProducts({ searchParams }: { searchParams: Prom
     include: { images: { take: 1, orderBy: { position: "asc" } }, categories: { include: { category: true } } },
   });
   const ranked = sold.map((s) => ({ p: products.find((p) => p.id === s.productId), qty: s._sum.qty ?? 0 })).filter((r) => r.p);
-  const revenue = await prisma.orderItem.findMany({ where: { productId: { in: ids }, order: { paymentStatus: "paid", paidAt: { gte: from } } }, select: { productId: true, price: true, qty: true } });
+  const revenue = await prisma.orderItem.findMany({ where: { productId: { in: ids }, order: { paymentStatus: "paid", status: { not: "cancelled" }, paidAt: { gte: from } } }, select: { productId: true, price: true, qty: true } });
   const revOf = (id: number) => revenue.filter((r) => r.productId === id).reduce((a, r) => a + r.price * r.qty, 0);
 
   // Top-level categories by revenue

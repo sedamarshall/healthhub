@@ -21,7 +21,7 @@ export async function evaluateCoupon(rawCode: string, subtotal: number): Promise
   if (subtotal < c.minOrder) return { ok: false, message: `Spend at least KES ${c.minOrder.toLocaleString()} to use this coupon` };
   let discount = c.type === "percent" ? Math.round((subtotal * c.value) / 100) : c.value;
   if (c.maxDiscount) discount = Math.min(discount, c.maxDiscount);
-  discount = Math.min(discount, subtotal);
+  if (discount >= subtotal) return { ok: false, message: "This coupon is worth more than your order. Add more items to use it" };
   return { ok: true, code: c.code, discount, title: c.title };
 }
 

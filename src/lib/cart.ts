@@ -25,7 +25,7 @@ export async function getCart() {
     include: {
       items: {
         orderBy: { id: "asc" },
-        include: { product: { include: { images: { orderBy: { position: "asc" }, take: 1 } } } },
+        include: { product: { omit: { descriptionHtml: true, descriptionText: true, metaTitle: true, metaDescription: true }, include: { images: { orderBy: { position: "asc" }, take: 1 } } } },
       },
     },
   });
@@ -56,7 +56,7 @@ export async function getCartCount(): Promise<number> {
 /** Attach the current browser cart to a signed-in user (so abandoned carts show who they belong to). */
 export async function linkCartToUser(userId: number) {
   const id = await getCartId();
-  if (id) await prisma.cart.updateMany({ where: { id }, data: { userId } });
+  if (id) await prisma.cart.updateMany({ where: { id, OR: [{ userId: null }, { userId }] }, data: { userId } });
 }
 
 export const COUPON_COOKIE = "hh_coupon";

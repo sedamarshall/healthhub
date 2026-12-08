@@ -10,8 +10,9 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   const [s, session] = await Promise.all([getSettings(), getSession()]);
 
   // Maintenance mode: customers see a notice; signed-in staff can still browse.
-  if (s.maintenance === "1" && !(session && session.role !== "customer")) {
-    const until = s.maintenanceUntil ? new Date(s.maintenanceUntil) : null;
+  const until = s.maintenanceUntil ? new Date(s.maintenanceUntil) : null;
+  const reopened = !!until && !isNaN(until.getTime()) && until.getTime() <= Date.now();
+  if (s.maintenance === "1" && !reopened && !(session && session.role !== "customer")) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-well px-6 text-center">
         <Logo />

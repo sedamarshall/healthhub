@@ -1,5 +1,7 @@
 "use client";
 
+import { keepFields } from "@/lib/keep-form";
+
 import { useActionState } from "react";
 import Link from "next/link";
 import { requestReset, resetPassword, type ResetState } from "@/app/actions/password";
@@ -12,7 +14,7 @@ export function ForgotForm() {
   const [s, action, pending] = useActionState<ResetState, FormData>(requestReset, {});
   if (s.ok) return <p className="rounded-2xl bg-brand-50 p-4 text-[15px] text-brand-700">{s.ok}</p>;
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={keepFields(action)} className="space-y-4">
       <p className="text-muted">Enter the email you use for your account and we&apos;ll send you a link to choose a new password.</p>
       <Field label="Email" name="email" type="email" required autoComplete="email" />
       <Turnstile resetKey={s} />
@@ -34,7 +36,7 @@ export function ResetForm({ token }: { token: string }) {
     );
   }
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={keepFields(action)} className="space-y-4">
       <input type="hidden" name="token" value={token} />
       <Field label="New password (8+ characters)" name="password" type="password" required minLength={8} autoComplete="new-password" />
       <Field label="Confirm new password" name="confirm" type="password" required minLength={8} autoComplete="new-password" />

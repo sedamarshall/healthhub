@@ -66,7 +66,7 @@ async function RegisteredTable({ sp, page }: { sp: Record<string, string | undef
   const [all, paid] = ids.length
     ? await Promise.all([
         prisma.order.groupBy({ by: ["userId"], where: { userId: { in: ids } }, _count: { _all: true }, _max: { createdAt: true } }),
-        prisma.order.groupBy({ by: ["userId"], where: { userId: { in: ids }, paymentStatus: "paid" }, _sum: { total: true } }),
+        prisma.order.groupBy({ by: ["userId"], where: { userId: { in: ids }, paymentStatus: "paid", status: { not: "cancelled" } }, _sum: { total: true } }),
       ])
     : [[], []];
   const stat = (id: number) => ({
@@ -130,7 +130,7 @@ async function GuestTable({ sp, page }: { sp: Record<string, string | undefined>
   const [latest, paid] = emails.length
     ? await Promise.all([
         prisma.order.findMany({ where: { userId: null, email: { in: emails } }, orderBy: { createdAt: "desc" }, select: { email: true, name: true, phone: true } }),
-        prisma.order.groupBy({ by: ["email"], where: { userId: null, email: { in: emails }, paymentStatus: "paid" }, _sum: { total: true } }),
+        prisma.order.groupBy({ by: ["email"], where: { userId: null, email: { in: emails }, paymentStatus: "paid", status: { not: "cancelled" } }, _sum: { total: true } }),
       ])
     : [[], []];
 

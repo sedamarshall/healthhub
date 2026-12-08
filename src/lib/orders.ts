@@ -87,7 +87,9 @@ export async function restockOrder(orderId: number, userEmail: string) {
     if (!order || order.paymentStatus !== "paid") return;
     for (const item of order.items) {
       if (!item.productId) continue;
-      await tx.product.update({ where: { id: item.productId }, data: { stockQty: { increment: item.qty } } });
+      const p = await tx.product.update({ where: { id: item.productId }, data: { stockQty: { increment: item.qty } } });
+      // it was marked out of stock when this order took the last units
+      if (p.stockStatus === "out_of_stock" && p.stockQty - item.qty <= 0 && p.stockQty > 0) await tx.product.update({ where: { id: p.id }, data: { stockStatus: "in_stock" } });
       await tx.stockMovement.create({ data: { productId: item.productId, delta: item.qty, reason: "cancel", orderId, userEmail } });
     }
   });

@@ -1,5 +1,7 @@
 "use client";
 
+import { keepFields } from "@/lib/keep-form";
+
 import { useActionState, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -72,7 +74,7 @@ function Step({ n, title, current, done, summary, onEdit, children }: { n: numbe
 function LoginBox() {
   const [state, action, pending] = useActionState<AuthState, FormData>(login, {});
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={keepFields(action)} className="space-y-4">
       <input type="hidden" name="next" value="/checkout" />
       <h6 className="text-base font-semibold text-ink">Returning Customer</h6>
       <p className="-mt-2 text-sm text-muted">I am a returning customer</p>

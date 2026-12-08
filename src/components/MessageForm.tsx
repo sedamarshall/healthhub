@@ -1,5 +1,7 @@
 "use client";
 
+import { keepFields } from "@/lib/keep-form";
+
 import { useActionState } from "react";
 import { sendMessage, type MsgState } from "@/app/actions/messages";
 import { Field, FieldArea } from "./Field";
@@ -10,7 +12,7 @@ export function MessageForm({ kind = "contact", orderId, defaults }: { kind?: "c
   const [s, action, pending] = useActionState<MsgState, FormData>(sendMessage, {});
   if (s.ok) return <p className="rounded-2xl bg-brand-50 p-4 text-[15px] text-brand-700">{s.ok}</p>;
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={keepFields(action)} className="space-y-4">
       <input type="hidden" name="kind" value={kind} />
       {orderId && <input type="hidden" name="orderId" value={orderId} />}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />

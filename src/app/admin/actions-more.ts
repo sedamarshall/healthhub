@@ -23,7 +23,7 @@ export async function saveTag(_p: FormState, f: FormData): Promise<FormState> {
   const id = Number(f.get("id")) || null;
   const name = String(f.get("name") ?? "").trim();
   if (name.length < 2) return { error: "Tag name is required" };
-  const clash = await prisma.tag.findFirst({ where: { name, NOT: id ? { id } : undefined } });
+  const clash = await prisma.tag.findFirst({ where: { OR: [{ name }, { slug: slugify(name) }], NOT: id ? { id } : undefined } });
   if (clash) return { error: "A tag with that name already exists" };
   if (id) await prisma.tag.update({ where: { id }, data: { name, slug: slugify(name) } });
   else await prisma.tag.create({ data: { name, slug: slugify(name) } });
@@ -31,7 +31,7 @@ export async function saveTag(_p: FormState, f: FormData): Promise<FormState> {
 }
 export async function deleteTag(f: FormData) {
   await requireStaff(["admin"]);
-  await prisma.tag.delete({ where: { id: Number(f.get("id")) } });
+  await prisma.tag.deleteMany({ where: { id: Number(f.get("id")) } });
   revalidatePath("/admin/tags");
 }
 
@@ -41,7 +41,7 @@ export async function saveBrand(_p: FormState, f: FormData): Promise<FormState> 
   const id = Number(f.get("id")) || null;
   const name = String(f.get("name") ?? "").trim();
   if (name.length < 2) return { error: "Brand name is required" };
-  const clash = await prisma.brand.findFirst({ where: { name, NOT: id ? { id } : undefined } });
+  const clash = await prisma.brand.findFirst({ where: { OR: [{ name }, { slug: slugify(name) }], NOT: id ? { id } : undefined } });
   if (clash) return { error: "A brand with that name already exists" };
   let logo: string | undefined;
   const file = f.get("logo");
@@ -67,22 +67,26 @@ export async function deleteBrand(f: FormData) {
   const b = await prisma.brand.findUnique({ where: { id: Number(f.get("id")) } });
   if (!b) return;
   await prisma.product.updateMany({ where: { brand: b.name }, data: { brand: null } });
-  await prisma.brand.delete({ where: { id: b.id } });
+  await prisma.brand.deleteMany({ where: { id: b.id } });
   revalidatePath("/admin/brands");
 }
 
 // ---------------- Reviews ----------------
 export async function setReviewStatus(f: FormData) {
   await requireStaff(["admin"]);
-  const r = await prisma.review.update({ where: { id: Number(f.get("id")) }, data: { status: String(f.get("status")) === "hidden" ? "hidden" : "published" } });
+  const r = await prisma.review.update({ where: { id: Number(f.get("id")) }, data: { status: String(f.get("status")) === "hidden" ? "hidden" : "published" } }).catch(() => null);
+  if (!r) return;
   await refreshRating(r.productId);
   revalidatePath("/admin/products/reviews");
+  revalidateTag("catalog");
 }
 export async function deleteReview(f: FormData) {
   await requireStaff(["admin"]);
-  const r = await prisma.review.delete({ where: { id: Number(f.get("id")) } });
+  const r = await prisma.review.delete({ where: { id: Number(f.get("id")) } }).catch(() => null);
+  if (!r) return;
   await refreshRating(r.productId);
   revalidatePath("/admin/products/reviews");
+  revalidateTag("catalog");
 }
 
 // ---------------- Refunds ----------------
@@ -109,9 +113,9 @@ export async function setRefundStatus(f: FormData) {
   if (!["approved", "refunded", "rejected"].includes(status)) return;
   const reference = String(f.get("reference") ?? "").trim() || undefined;
   const before = await prisma.refund.findUnique({ where: { id } });
-  // Forward only: pending → approved/rejected, approved → refunded. A refund that was paid (or rejected)
+  // Forward only: requested → approved/refunded/rejected, approved → refunded/rejected. A refund that was paid (or rejected)
   // can't be flipped back, which would free its amount for a second refund request.
-  const ALLOWED: Record<string, string[]> = { pending: ["approved", "rejected"], approved: ["refunded", "rejected"] };
+  const ALLOWED: Record<string, string[]> = { requested: ["approved", "refunded", "rejected"], pending: ["approved", "refunded", "rejected"], approved: ["refunded", "rejected"] };
   if (!before || !(ALLOWED[before.status] ?? []).includes(status)) return;
   const r = await prisma.refund.update({ where: { id }, data: { status, ...(reference ? { reference } : {}), note: `${status} by ${s.email}` } });
   if (status === "refunded" && before?.status !== "refunded") notifyOrder(r.orderId, "refunded", { amount: r.amount, note: r.reference ?? undefined });
@@ -205,7 +209,7 @@ export async function saveCoupon(_p: FormState, f: FormData): Promise<FormState>
 }
 export async function deleteCoupon(f: FormData) {
   await requireStaff(["admin"]);
-  await prisma.coupon.delete({ where: { id: Number(f.get("id")) } });
+  await prisma.coupon.deleteMany({ where: { id: Number(f.get("id")) } });
   revalidatePath("/admin/coupons");
 }
 
@@ -218,12 +222,13 @@ export async function saveFlashSale(_p: FormState, f: FormData): Promise<FormSta
   const discountPct = Math.round(Number(f.get("discountPct")));
   const startsAt = new Date(String(f.get("startsAt")));
   const endsAt = new Date(String(f.get("endsAt")));
-  const skus = String(f.get("skus") ?? "").split(/[\s,]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
+  const typed = String(f.get("skus") ?? "").split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
+  const skus = [...new Set(typed.map((x) => x.toUpperCase()))];
   if (title.length < 2) return { error: "Give the flash sale a title" };
   if (!discountPct || discountPct < 1 || discountPct > 90) return { error: "Discount must be 1–90%" };
   if (isNaN(startsAt.getTime()) || isNaN(endsAt.getTime()) || endsAt <= startsAt) return { error: "Set a start and an end time (end after start)" };
-  const products = await prisma.product.findMany({ where: { sku: { in: skus } } });
-  const missing = skus.filter((s) => !products.some((p) => p.sku === s));
+  const products = await prisma.product.findMany({ where: { sku: { in: [...new Set([...skus, ...typed])] } } });
+  const missing = skus.filter((s) => !products.some((p) => p.sku.toUpperCase() === s));
   if (!products.length) return { error: "Add at least one product SKU" };
   if (missing.length) return { error: `Unknown SKU(s): ${missing.join(", ")}` };
   const isActive = f.get("isActive") === "on";
@@ -248,7 +253,7 @@ export async function deleteFlashSale(f: FormData) {
   await requireStaff(["admin"]);
   const id = Number(f.get("id"));
   await prisma.product.updateMany({ where: { flashSaleId: id }, data: { flashSaleId: null, salePrice: null, saleStartsAt: null, saleEndsAt: null } });
-  await prisma.flashSale.delete({ where: { id } });
+  await prisma.flashSale.deleteMany({ where: { id } });
   revalidatePath("/", "layout");
   revalidateTag("catalog");
 }
@@ -271,8 +276,8 @@ export async function savePage(_p: FormState, f: FormData): Promise<FormState> {
 }
 export async function deletePage(f: FormData) {
   await requireStaff(["admin"]);
-  const p = await prisma.page.delete({ where: { id: Number(f.get("id")) } });
-  revalidatePath(`/admin/content/${p.kind}`);
+  const p = await prisma.page.delete({ where: { id: Number(f.get("id")) } }).catch(() => null);
+  if (p) revalidatePath(`/admin/content/${p.kind}`);
 }
 
 // ---------------- Settings ----------------
@@ -340,7 +345,7 @@ export async function saveMyProfile(_p: FormState, f: FormData): Promise<FormSta
 // ---------------- Abandoned carts ----------------
 export async function deleteCart(f: FormData) {
   await requireStaff(["admin"]);
-  await prisma.cart.delete({ where: { id: String(f.get("id")) } });
+  await prisma.cart.deleteMany({ where: { id: String(f.get("id")) } });
   revalidatePath("/admin/abandoned-carts");
 }
 
@@ -383,7 +388,7 @@ export async function saveShippingMethod(_p: FormState, f: FormData): Promise<Fo
 
 export async function deleteShippingMethod(f: FormData) {
   await requireStaff(["admin"]);
-  await prisma.shippingMethod.delete({ where: { id: Number(f.get("id")) } });
+  await prisma.shippingMethod.deleteMany({ where: { id: Number(f.get("id")) } });
   shippingChanged();
 }
 

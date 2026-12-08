@@ -9,7 +9,7 @@ const csv = (rows: (string | number | null | undefined | Date)[][]) =>
         .map((v) => {
           const s = v instanceof Date ? v.toISOString() : v === null || v === undefined ? "" : String(v);
           // neutralise spreadsheet formulas and quote everything
-          const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+          const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
           return `"${safe.replace(/"/g, '""')}"`;
         })
         .join(","),
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
       break;
     }
     case "sales": {
-      const os = await prisma.order.findMany({ where: { paymentStatus: "paid", paidAt: { gte: from } }, orderBy: { paidAt: "desc" } });
+      const os = await prisma.order.findMany({ where: { paymentStatus: "paid", status: { not: "cancelled" }, paidAt: { gte: from } }, orderBy: { paidAt: "desc" } });
       rows = [["number", "paid_at", "customer", "total", "delivery", "status"], ...os.map((o) => [o.number, o.paidAt, o.name, o.total, o.deliveryFee, o.status])];
       break;
     }
@@ -82,7 +82,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
       break;
     }
     case "top-products": {
-      const sold = await prisma.orderItem.groupBy({ by: ["productId", "name", "sku"], where: { order: { paymentStatus: "paid", paidAt: { gte: from } } }, _sum: { qty: true }, orderBy: { _sum: { qty: "desc" } } });
+      const sold = await prisma.orderItem.groupBy({ by: ["productId", "name", "sku"], where: { order: { paymentStatus: "paid", status: { not: "cancelled" }, paidAt: { gte: from } } }, _sum: { qty: true }, orderBy: { _sum: { qty: "desc" } } });
       rows = [["sku", "name", "units_sold"], ...sold.map((s) => [s.sku, s.name, s._sum.qty])];
       break;
     }

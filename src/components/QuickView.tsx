@@ -16,11 +16,13 @@ type QV = {
   ratingAvg: number; ratingCount: number; available: boolean; stockStatus: string; stockQty: number | null; max: number; rx: boolean;
 };
 
-const cache = new Map<string, Promise<QV>>();
-/** Fetch once per product (hovering the button warms it up so the window opens instantly). */
+const cache = new Map<string, { at: number; p: Promise<QV> }>();
+/** Fetch once per product for a few minutes (hovering the button warms it up so the window opens instantly). */
 const load = (slug: string) => {
-  if (!cache.has(slug)) cache.set(slug, fetch(`/api/products/${encodeURIComponent(slug)}/quick-view`).then((r) => { if (!r.ok) throw new Error("not found"); return r.json(); }).catch((e) => { cache.delete(slug); throw e; }));
-  return cache.get(slug)!;
+  const hit = cache.get(slug);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.p;
+  cache.set(slug, { at: Date.now(), p: fetch(`/api/products/${encodeURIComponent(slug)}/quick-view`).then((r) => { if (!r.ok) throw new Error("not found"); return r.json(); }).catch((e) => { cache.delete(slug); throw e; }) });
+  return cache.get(slug)!.p;
 };
 
 /** The eye button on product cards: opens the Quick View window instead of leaving the page. */

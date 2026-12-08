@@ -1,5 +1,7 @@
 "use client";
 
+import { keepFields } from "@/lib/keep-form";
+
 import { useActionState } from "react";
 import { changePassword, saveAddress, updateProfile, type AccountState } from "@/app/actions/account";
 import { Field, FieldSelect } from "./Field";
@@ -16,7 +18,7 @@ const btn = "h-12 rounded-full bg-brand-600 px-8 text-[15px] font-semibold text-
 export function ProfileForm({ name, email, phone }: { name: string; email: string; phone: string }) {
   const [s, action, pending] = useActionState<AccountState, FormData>(updateProfile, {});
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={keepFields(action)} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" name="name" required defaultValue={name} autoComplete="name" />
         <Field label="Phone number" name="phone" type="tel" required defaultValue={phone} autoComplete="tel" />
@@ -32,7 +34,7 @@ export function ProfileForm({ name, email, phone }: { name: string; email: strin
 export function PasswordForm() {
   const [s, action, pending] = useActionState<AccountState, FormData>(changePassword, {});
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={keepFields(action)} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Current password" name="current" type="password" required autoComplete="current-password" />
         <Field label="New password" name="next" type="password" required minLength={8} autoComplete="new-password" />
@@ -47,7 +49,7 @@ export function PasswordForm() {
 export function AddressForm({ v, types }: { v: { county?: string | null; town?: string | null; area?: string | null; street?: string | null; apartment?: string | null; addressType?: string | null }; types: string[] }) {
   const [s, action, pending] = useActionState<AccountState, FormData>(saveAddress, {});
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={keepFields(action)} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <FieldSelect label="County" name="county" defaultValue={v.county ?? "Nairobi"}>
           {COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}

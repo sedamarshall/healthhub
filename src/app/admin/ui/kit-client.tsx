@@ -2,7 +2,8 @@
 
 import { confirmDialog, toneFor } from "@/components/ConfirmDialog";
 
-import { useActionState, useState } from "react";
+import { createContext, useActionState, useContext, useState } from "react";
+import { keepFields } from "@/lib/keep-form";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { IImagePlus } from "./icons";
@@ -76,19 +77,36 @@ export type FormState = { error?: string; ok?: string };
 
 /** Wraps a form bound to a server action that returns {error, ok}; shows the message at the top. */
 export function ActionForm({ action, children, className = "space-y-4 sm:space-y-6" }: { action: (prev: FormState, fd: FormData) => Promise<FormState>; children: React.ReactNode; className?: string }) {
-  const [state, formAction] = useActionState<FormState, FormData>(action, {});
+  const [state, formAction, pending] = useActionState<FormState, FormData>(action, {});
   return (
-    <form action={formAction} className={className}>
+    <SavingContext.Provider value={pending}>
+    <form
+      onSubmit={(e) => {
+        const files = [...new FormData(e.currentTarget).values()].filter((v): v is File => v instanceof File);
+        if (files.reduce((a, f) => a + f.size, 0) > 11 * 1024 * 1024) {
+          e.preventDefault();
+          alert("These photos add up to more than 11 MB. Please upload fewer at a time (or smaller photos), then add the rest.");
+          return;
+        }
+        keepFields(formAction)(e);
+      }}
+      className={className}
+    >
       {state.error && <p className="rounded-xl bg-[rgba(255,72,66,0.12)] px-4 py-3 text-sm text-[#b71d18]" role="alert">{state.error}</p>}
       {state.ok && <p className="rounded-xl bg-[rgba(0,171,85,0.12)] px-4 py-3 text-sm text-[#850cbd]" role="status">{state.ok}</p>}
       {children}
     </form>
+    </SavingContext.Provider>
   );
 }
 
+/** True while an ActionForm is saving (its fields are submitted by script, so useFormStatus can't see it). */
+const SavingContext = createContext(false);
+
 /** Cancel + Save buttons (Save shows progress while the form submits). */
 export function SaveButtons({ cancel, saveLabel = "Save" }: { cancel?: string; saveLabel?: string }) {
-  const { pending } = useFormStatus();
+  const status = useFormStatus();
+  const pending = useContext(SavingContext) || status.pending;
   return (
     <div className="flex justify-end gap-2">
       {cancel && <Link href={cancel} className="inline-flex h-9 items-center rounded-full px-4 text-sm font-bold text-[#212529] shadow-[0_0_0_1px_rgba(145,158,171,0.32)] hover:bg-[#f9fafb]">Cancel</Link>}

@@ -20,7 +20,7 @@ export default async function ProductDetails({ params, searchParams }: { params:
       include: { images: { orderBy: { position: "asc" } }, categories: { include: { category: true } }, tags: { include: { tag: true } }, reviews: { orderBy: { createdAt: "desc" }, take: 5 }, flashSale: true },
     }),
     prisma.stockMovement.findMany({ where: { productId: id }, orderBy: { createdAt: "desc" }, take: 10 }),
-    prisma.orderItem.aggregate({ where: { productId: id, order: { paymentStatus: "paid" } }, _sum: { qty: true } }),
+    prisma.orderItem.aggregate({ where: { productId: id, order: { paymentStatus: "paid", status: { not: "cancelled" } } }, _sum: { qty: true } }),
   ]);
   if (!p) notFound();
 

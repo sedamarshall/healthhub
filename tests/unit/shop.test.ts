@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canPurchase, effectivePrice, kes, maxQty, normalizeKenyanPhone, saleActive } from "../../src/lib/utils";
-import { searchScore, searchWhere } from "../../src/lib/catalog";
+import { pageParam, pickSort, searchScore, searchWhere, SORTS } from "../../src/lib/catalog";
 import { lockScroll } from "../../src/lib/scroll-lock";
 
 const DAY = 86_400_000;
@@ -74,4 +74,13 @@ test("scroll lock: stacked overlays restore scrolling only when the last closes"
   a(); // double close is harmless
   b();
   assert.equal(body.style.overflow, "auto");
+});
+
+test("address bar: odd ?sort and ?page values fall back instead of crashing the page", () => {
+  assert.equal(pickSort("newest"), SORTS.newest);
+  for (const bad of [undefined, "", "constructor", "__proto__", "toString", "nope"]) assert.equal(pickSort(bad), SORTS.popular, String(bad));
+  assert.equal(pageParam("3"), 3);
+  for (const bad of [undefined, "", "0", "-2", "abc", "1e400", "NaN"]) assert.equal(pageParam(bad), 1, String(bad));
+  assert.equal(pageParam("2.7"), 2);
+  assert.equal(pageParam("999999999"), 10_000);
 });

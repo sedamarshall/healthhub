@@ -1,5 +1,7 @@
 "use client";
 
+import { keepFields } from "@/lib/keep-form";
+
 import { useActionState, useState } from "react";
 import { submitReview, type ReviewState } from "@/app/actions/reviews";
 import { Field, FieldArea } from "./Field";
@@ -25,7 +27,7 @@ export function ReviewForm({ productId, name, email }: { productId: number; name
     );
   }
   return (
-    <form action={action} onSubmit={(e) => { if (!rating) { e.preventDefault(); setLocalError("Choose a star rating"); } else setLocalError(""); }} className="space-y-4 rounded-2xl border border-line p-6">
+    <form onSubmit={(e) => { if (!rating) { e.preventDefault(); setLocalError("Choose a star rating"); return; } setLocalError(""); keepFields(action)(e); }} className="space-y-4 rounded-2xl border border-line p-6">
       <h4 className="font-heading text-xl font-bold">Write a Review</h4>
       <input type="hidden" name="productId" value={productId} />
       <input type="hidden" name="rating" value={rating} />

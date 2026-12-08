@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { unstable_cache } from "next/cache";
 import { cardSelect, categoryCoverImages, getNav, reviveProducts, TAGS, visible } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
-import { kes } from "@/lib/utils";
+import { kes, saleActive } from "@/lib/utils";
 import { HeroSlider, type Slide } from "@/components/HeroSlider";
 import { getHomeBlocks } from "@/lib/home-blocks";
 import { MiniProduct, ProductCard, ProductGrid, ProductRail, SectionHead } from "@/components/ProductCard";
@@ -43,7 +43,7 @@ export default async function Home() {
     async () => {
     const [featured, sale, newest, popular, tiles, all] = await Promise.all([
       prisma.product.findMany({ where: { ...visible, featured: true }, select: cardSelect, take: 12 }),
-      prisma.product.findMany({ where: { ...inStock, salePrice: { not: null } }, select: cardSelect, take: 8 }),
+      prisma.product.findMany({ where: { ...inStock, salePrice: { not: null }, OR: [{ saleEndsAt: null }, { saleEndsAt: { gt: new Date() } }] }, select: cardSelect, take: 16 }),
       prisma.product.findMany({ where: inStock, select: cardSelect, orderBy: [{ createdAt: "desc" }, { legacyId: "desc" }], take: 12 }),
       prisma.product.findMany({ where: { ...inStock, stockStatus: "in_stock" }, select: cardSelect, orderBy: { stockQty: "desc" }, skip: 12, take: 6 }),
       // one query for all the "Shop by Category" pictures
@@ -56,7 +56,8 @@ export default async function Home() {
     { tags: [TAGS.catalog], revalidate: 300 },
   );
   const h = await loadHome();
-  const featured = reviveProducts(h.featured), sale = reviveProducts(h.sale), newest = reviveProducts(h.newest), popular = reviveProducts(h.popular), all = reviveProducts(h.all);
+  const now = new Date();
+  const featured = reviveProducts(h.featured), sale = reviveProducts(h.sale).filter((p) => saleActive(p, now)).slice(0, 8), newest = reviveProducts(h.newest), popular = reviveProducts(h.popular), all = reviveProducts(h.all);
   const tiles = h.tiles;
 
   const img = (s?: string) => (s ? featured.find((p) => p.categories[0]?.category.slug === s)?.images[0]?.url : undefined) ?? undefined;
@@ -73,7 +74,7 @@ export default async function Home() {
     : builtInSlides;
 
   const features = [
-    { icon: <TruckIcon className="h-6 w-6" />, t: "Fast Delivery", d: `Same day in Nairobi. Free over ${kes(FREE_DELIVERY_OVER)}` },
+    { icon: <TruckIcon className="h-6 w-6" />, t: "Fast Delivery", d: `Same day in Nairobi.${FREE_DELIVERY_OVER > 0 ? ` Free over ${kes(FREE_DELIVERY_OVER)}` : ""}` },
     { icon: <HeadsetIcon className="h-6 w-6" />, t: "Pharmacist Support", d: "Licensed pharmacists ready to advise you" },
     { icon: <ShieldIcon className="h-6 w-6" />, t: "100% Genuine", d: "Sourced only from licensed suppliers" },
     { icon: <WalletIcon className="h-6 w-6" />, t: "Secure Payment", d: "M-Pesa, Airtel Money or card via iPay" },

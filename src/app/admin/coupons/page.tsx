@@ -28,7 +28,7 @@ export default async function Coupons({ searchParams }: { searchParams: Promise<
     prisma.coupon.count(),
     prisma.coupon.count({ where: { isActive: true, OR: [{ endsAt: null }, { endsAt: { gte: now } }] } }),
     prisma.coupon.count({ where: { endsAt: { lt: now } } }),
-    prisma.order.count({ where: { couponCode: { not: null }, paymentStatus: "paid" } }),
+    prisma.order.count({ where: { couponCode: { not: null }, paymentStatus: "paid", status: { not: "cancelled" } } }),
   ]);
   const tone = (s: string) => (s === "Active" ? "success" : s === "Scheduled" ? "info" : "danger") as "success";
 

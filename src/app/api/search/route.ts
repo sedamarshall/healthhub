@@ -12,7 +12,9 @@ const include = {
   images: { take: 1, orderBy: { position: "asc" as const }, select: { url: true } },
   categories: { take: 1, orderBy: { categoryId: "desc" as const }, select: { category: { select: { name: true, slug: true } } } },
 } satisfies Prisma.ProductInclude;
-type Row = Prisma.ProductGetPayload<{ include: typeof include }>;
+/** Long text the search window never shows (keeps each response small). */
+const omit = { descriptionHtml: true, descriptionText: true, metaTitle: true, metaDescription: true, reviewNote: true } satisfies Prisma.ProductOmit;
+type Row = Prisma.ProductGetPayload<{ include: typeof include; omit: typeof omit }>;
 
 /** Compact product for the search window. */
 const card = (p: Row) => {
@@ -45,7 +47,7 @@ export async function GET(req: NextRequest) {
 
   if (q.length < 2) {
     const [products, cats] = await Promise.all([
-      prisma.product.findMany({ where: { ...visible, featured: true, stockStatus: "in_stock", stockQty: { gt: 0 }, images: { some: {} } }, include, orderBy: { stockQty: "desc" }, take: 60 }),
+      prisma.product.findMany({ where: { ...visible, featured: true, stockStatus: "in_stock", stockQty: { gt: 0 }, images: { some: {} } }, include, omit, orderBy: { stockQty: "desc" }, take: 60 }),
       getCategoryDirectory(),
     ]);
     const categories = cats.filter((c) => c.depth === 0 && c.image).sort((a, b) => b.count - a.count).slice(0, 6).map((c) => ({ name: c.name, slug: c.slug, image: c.image, count: c.count }));
@@ -70,7 +72,7 @@ export async function GET(req: NextRequest) {
     .sort((a, b) => b.score - a.score)
     .slice(0, 30)
     .map((r) => r.id);
-  const full = top.length ? await prisma.product.findMany({ where: { id: { in: top } }, include }) : [];
+  const full = top.length ? await prisma.product.findMany({ where: { id: { in: top } }, include, omit }) : [];
   const items = top.map((id) => full.find((p) => p.id === id)).filter((p): p is Row => !!p).map(card);
   return NextResponse.json({ total, items }, { headers });
 }

@@ -32,7 +32,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
     }),
     productFilters(),
   ]);
-  const sold = await prisma.orderItem.groupBy({ by: ["productId"], where: { productId: { in: rows.map((r) => r.id) }, order: { paymentStatus: "paid" } }, _sum: { qty: true } });
+  const sold = await prisma.orderItem.groupBy({ by: ["productId"], where: { productId: { in: rows.map((r) => r.id) }, order: { paymentStatus: "paid", status: { not: "cancelled" } } }, _sum: { qty: true } });
   const soldOf = (id: number) => sold.find((s) => s.productId === id)?._sum.qty ?? 0;
 
   return (

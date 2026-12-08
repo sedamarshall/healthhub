@@ -18,7 +18,8 @@ export default async function CartPage() {
   const coupon = code && cart.items.length ? await evaluateCoupon(code, cart.subtotal) : null;
   const discount = coupon?.ok ? coupon.discount : 0;
   const freeOver = Number(s.freeDeliveryOver);
-  const unavailable = cart.items.filter((i) => !canPurchase(i.product));
+  const unavailable = cart.items.filter((i) => !canPurchase(i.product) || (i.product.stockStatus === "in_stock" && i.qty > i.product.stockQty));
+  const payable = cart.subtotal - discount;
 
   if (!cart.items.length) {
     return (
@@ -129,19 +130,19 @@ export default async function CartPage() {
 
         <aside className="col-span-12 h-fit xl:col-span-4 xl:sticky xl:top-5">
           <div className="flex flex-col gap-y-6 rounded-2xl border border-line p-4 md:p-6">
-            <div className="inline-flex w-full items-center gap-x-2 rounded-[100px] bg-[rgba(161,15,228,0.08)] p-4 text-sm font-bold text-ink">
+            {freeOver > 0 && <div className="inline-flex w-full items-center gap-x-2 rounded-[100px] bg-[rgba(161,15,228,0.08)] p-4 text-sm font-bold text-ink">
               <TruckIcon className="h-6 w-6 shrink-0 text-brand-600" />
-              {cart.subtotal >= freeOver ? (
+              {payable >= freeOver ? (
                 <span>You&apos;ve unlocked <span className="text-base font-semibold text-brand-600">Free Delivery</span></span>
               ) : (
-                <span>Spend {kes(freeOver - cart.subtotal)} more for <span className="text-base font-semibold text-brand-600">Free Delivery</span></span>
+                <span>Spend {kes(freeOver - payable)} more for <span className="text-base font-semibold text-brand-600">Free Delivery</span></span>
               )}
-            </div>
+            </div>}
 
             <div className="flex flex-col gap-y-6 rounded-2xl border border-line p-4 md:p-6">
               <h5 className="font-heading text-xl font-bold leading-[30px] text-ink">Order Summary</h5>
               <div>
-                <CouponForm applied={coupon?.ok ? coupon.code : undefined} />
+                <CouponForm applied={coupon?.ok ? coupon.code : code} />
                 {coupon && !coupon.ok && <p className="mt-2 text-sm text-sale">{coupon.message}</p>}
               </div>
               <div>
@@ -158,7 +159,7 @@ export default async function CartPage() {
             </div>
 
             {cart.hasRx && <p className="rounded-xl bg-accent-soft p-3 text-sm">Your cart has prescription-only medicine. You&apos;ll upload your prescription at checkout and pay once our pharmacist approves it.</p>}
-            {unavailable.length > 0 && <p className="text-sm text-sale">Remove unavailable items to continue.</p>}
+            {unavailable.length > 0 && <p className="text-sm text-sale">Some items are unavailable or more than we have in stock. Update them to continue.</p>}
             <ProceedToCheckout disabled={unavailable.length > 0} />
           </div>
         </aside>

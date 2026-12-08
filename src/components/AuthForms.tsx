@@ -1,5 +1,7 @@
 "use client";
 
+import { keepFields } from "@/lib/keep-form";
+
 import { useActionState } from "react";
 import Link from "next/link";
 import { login, register, type AuthState } from "@/app/actions/auth";
@@ -11,7 +13,7 @@ const btn = "flex h-12 w-full items-center justify-center rounded-full bg-brand-
 export function LoginForm({ next, onSwitch }: { next?: string; onSwitch?: () => void }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(login, {});
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={keepFields(action)} className="space-y-4">
       <input type="hidden" name="next" value={next ?? ""} />
       <Field label="Email" name="email" type="email" required autoComplete="email" defaultValue={state.email} />
       <Field label="Password" name="password" type="password" required autoComplete="current-password" />
@@ -30,7 +32,7 @@ export function LoginForm({ next, onSwitch }: { next?: string; onSwitch?: () => 
 export function RegisterForm({ next, onSwitch }: { next?: string; onSwitch?: () => void }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(register, {});
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={keepFields(action)} className="space-y-4">
       <input type="hidden" name="next" value={next ?? ""} />
       <Field label="Full name" name="name" required autoComplete="name" defaultValue={state.name} />
       <Field label="Email" name="email" type="email" required autoComplete="email" defaultValue={state.email} />

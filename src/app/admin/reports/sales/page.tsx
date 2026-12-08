@@ -15,7 +15,7 @@ export default async function SalesReports({ searchParams }: { searchParams: Pro
   const page = Math.max(1, Number(sp.page) || 1);
   const days = sp.date === "7" ? 7 : sp.date === "30" ? 30 : sp.date === "90" ? 90 : 365;
   const from = new Date(Date.now() - days * 86400000);
-  const paidWhere: Prisma.OrderWhereInput = { paymentStatus: "paid", paidAt: { gte: from } };
+  const paidWhere: Prisma.OrderWhereInput = { paymentStatus: "paid", status: { not: "cancelled" }, paidAt: { gte: from } };
   const tableWhere: Prisma.OrderWhereInput = {
     ...paidWhere,
     ...(sp.status ? { status: sp.status === "processing" ? { in: ["processing", "paid"] } : sp.status } : {}),
@@ -28,7 +28,7 @@ export default async function SalesReports({ searchParams }: { searchParams: Pro
     prisma.refund.aggregate({ where: { status: "refunded", updatedAt: { gte: from } }, _sum: { amount: true } }),
     prisma.order.findMany({ where: tableWhere, orderBy: { paidAt: "desc" }, skip: (page - 1) * PER, take: PER, include: { items: { select: { qty: true } } } }),
     prisma.order.count({ where: tableWhere }),
-    prisma.order.findMany({ where: { paymentStatus: "paid", paidAt: { gte: yearAgo } }, select: { total: true, paidAt: true } }),
+    prisma.order.findMany({ where: { paymentStatus: "paid", status: { not: "cancelled" }, paidAt: { gte: yearAgo } }, select: { total: true, paidAt: true } }),
     prisma.refund.findMany({ where: { status: "refunded", updatedAt: { gte: yearAgo } }, select: { amount: true, updatedAt: true } }),
   ]);
   const sales = agg._sum.total ?? 0;
