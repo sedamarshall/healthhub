@@ -32,7 +32,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <Header />
       <main className="min-h-[60vh]">{children}</main>
       <Footer />
-      <Suspense><BottomNav signedIn={!!session} /></Suspense>
+      <Suspense><BottomNav signedIn={!!session} phone={s.phone} whatsapp={s.whatsapp} /></Suspense>
     </>
   );
 }

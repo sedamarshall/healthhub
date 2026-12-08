@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { RxPrompt } from "./RxPrompt";
 import { FavouriteIcon, Home01Icon, PackageMovingIcon, PrescriptionIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
 
 /**
@@ -10,7 +11,7 @@ import { FavouriteIcon, Home01Icon, PackageMovingIcon, PrescriptionIcon, UserCir
  * package-moving, prescription, favourite, user-circle). "Prescription" opens the upload page. "My Order" goes to your orders (or Track Order when
  * you're not signed in); "My Account" goes to your account dashboard (or Log in).
  */
-export function BottomNav({ signedIn }: { signedIn: boolean }) {
+export function BottomNav({ signedIn, phone, whatsapp }: { signedIn: boolean; phone: string; whatsapp?: string }) {
   const path = usePathname();
   const tab = useSearchParams().get("tab");
   const inOrders = (path === "/account" && tab === "orders") || path.startsWith("/order") || path === "/track-order";
@@ -24,17 +25,22 @@ export function BottomNav({ signedIn }: { signedIn: boolean }) {
   ];
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-[#dfe3e8] bg-white pb-3 lg:hidden" aria-label="Quick links">
-      {items.map((i) => (
-        <Link
-          key={i.label}
-          href={i.href}
-          aria-current={i.on ? "page" : undefined}
-          className={`flex flex-col items-center gap-y-1 border-t-2 px-1 pb-1 pt-2.5 text-[13px] min-[400px]:text-sm leading-[22px] transition-colors ${i.on ? "border-brand-600 text-brand-600" : "border-transparent text-ink"}`}
-        >
-          <span className="inline-flex items-center justify-center"><HugeiconsIcon icon={i.icon} size={24} strokeWidth={1.5} /></span>
-          {i.label}
-        </Link>
-      ))}
+      {items.map((i) => {
+        const cls = `flex flex-col items-center gap-y-1 border-t-2 px-1 pb-1 pt-2.5 text-[13px] min-[400px]:text-sm leading-[22px] transition-colors ${i.on ? "border-brand-600 text-brand-600" : "border-transparent text-ink"}`;
+        const inner = (
+          <>
+            <span className="inline-flex items-center justify-center"><HugeiconsIcon icon={i.icon} size={24} strokeWidth={1.5} /></span>
+            {i.label}
+          </>
+        );
+        // Prescription opens the same upload / call panel as the desktop header button.
+        if (i.href === "/prescription") return <RxPrompt key={i.label} phone={phone} whatsapp={whatsapp} className={cls}>{inner}</RxPrompt>;
+        return (
+          <Link key={i.label} href={i.href} aria-current={i.on ? "page" : undefined} className={cls}>
+            {inner}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

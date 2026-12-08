@@ -11,7 +11,10 @@ import { ThemeToggle } from "./ThemeToggle";
 import { AccountMenu } from "./AccountMenu";
 import { CartButton } from "./CartDrawer";
 import { MobileMenu } from "./MobileMenu";
-import { ChevronDown, GridIcon, HeadsetIcon, PhoneIcon, TruckIcon } from "./Icons";
+import { RxPrompt } from "./RxPrompt";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { FileUploadIcon } from "@hugeicons/core-free-icons";
+import { ChevronDown, GridIcon, HeadsetIcon, TruckIcon } from "./Icons";
 
 /** Health Hub Chemist logo (from the old healthhub.ke site, served locally). On dark backgrounds it sits on a white chip. */
 export function Logo({ light = false }: { light?: boolean }) {
@@ -50,8 +53,7 @@ export async function Header() {
           <nav className="ml-auto hidden items-center divide-x divide-white/30 whitespace-nowrap lg:flex">
             <Link href={accountHref} className="px-3 hover:underline">My Account</Link>
             <Link href="/wishlist" className="px-3 hover:underline">My Wishlist</Link>
-            <Link href="/track-order" className="px-3 hover:underline">Order Tracking</Link>
-            <Link href="/prescription" className="pl-3 font-semibold hover:underline">Upload Prescription</Link>
+            <Link href="/track-order" className="pl-3 hover:underline">Order Tracking</Link>
           </nav>
           <ThemeToggle className="absolute right-2 h-8 w-8 text-white hover:bg-white/15 lg:static lg:ml-1" />
         </div>
@@ -105,7 +107,7 @@ export async function Header() {
             <Link href="/" className="text-brand-600">Home</Link>
             <Link href="/search" className="hover:text-brand-600">Shop</Link>
             {quick.map((c, i) => (
-              <div key={c.id} className="group relative">
+              <div key={c.id} className={`group relative ${i >= 2 ? "hidden xl:block" : ""}`}>
                 <Link href={`/c/${c.slug}`} className="flex items-center gap-1 whitespace-nowrap hover:text-brand-600">
                   {c.name}
                   {c.children.length > 0 && <ChevronDown className="h-4 w-4" />}
@@ -125,13 +127,14 @@ export async function Header() {
             <Link href="/contact" className="hover:text-brand-600">Contact</Link>
           </nav>
 
-          <a href={tel} className="ml-auto hidden shrink-0 items-center gap-2.5 xl:flex">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-well text-ink"><PhoneIcon className="h-[18px] w-[18px]" /></span>
-            <span className="leading-tight">
-              <span className="block text-xs text-muted">24/7 Support</span>
-              <span className="block whitespace-nowrap text-[15px] text-ink">{phone}</span>
-            </span>
-          </a>
+          {/* Phone number is already in the top bar; this spot is the prominent Prescription button. */}
+          <RxPrompt
+            phone={phone}
+            whatsapp={s.whatsapp}
+            className="ml-auto flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-sale px-5 text-[15px] font-semibold text-white shadow-[0_6px_16px_rgba(203,2,51,0.24)] transition-colors hover:brightness-110"
+          >
+            <HugeiconsIcon icon={FileUploadIcon} size={20} /> Prescription
+          </RxPrompt>
         </div>
       </div>
     </header>
