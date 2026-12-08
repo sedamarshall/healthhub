@@ -12,7 +12,6 @@ import { MiniProduct, ProductCard, ProductGrid, ProductRail, SectionHead } from 
 import { RailArrows } from "@/components/RailArrows";
 import { ProductTabs } from "@/components/ProductTabs";
 import { WeekCountdown } from "@/components/Countdown";
-import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { ArrowUpRight, HeadsetIcon, ShieldIcon, TruckIcon, WalletIcon } from "@/components/Icons";
 
 const inStock = { ...visible, stockStatus: { not: "out_of_stock" }, images: { some: {} } };
@@ -197,8 +196,6 @@ export default async function Home() {
           </div>
         </section>
       )}
-
-      <RecentlyViewed />
 
       {/* Store promises: the last section on the home page, just above the footer */}
       <section className="container-x grid grid-cols-2 gap-3 py-10 sm:py-12 sm:gap-6 lg:grid-cols-4">
