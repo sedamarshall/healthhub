@@ -23,8 +23,8 @@
   --color-canvas: #ffffff;
   --color-well: #f4f6f8;
   --color-sale: #cb0233;
-  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-main), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-main), ui-sans-serif, system-ui, sans-serif;
   --radius-card: 16px;
 }
 
@@ -118,11 +118,11 @@ body {
   --adm-heading: #212529;
   --adm-text: #495057;
   --adm-danger: #cb0233;
-  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-main), ui-sans-serif, system-ui, sans-serif;
   color: var(--adm-heading);
 }
 .admin .font-num {
-  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-main), ui-sans-serif, system-ui, sans-serif;
 }
 .admin .card {
   @apply rounded-2xl border border-[#dfe3e8] bg-white;
@@ -155,7 +155,7 @@ body {
   @apply border-t border-[#dfe3e8]/70 transition hover:bg-[#f9fafb];
 }
 .adm-badge {
-  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-main), ui-sans-serif, system-ui, sans-serif;
   @apply inline-flex items-center whitespace-nowrap rounded-full px-2 py-1 text-xs leading-none font-medium;
 }
 .adm-badge-warning {

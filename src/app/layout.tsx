@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { Mona_Sans } from "next/font/google";
 import { STORE } from "@/lib/config";
 import { getSettings } from "@/lib/settings";
 import { indexingAllowed } from "@/lib/seo";
@@ -7,9 +7,9 @@ import "./globals.css";
 import "./theme-dark.css";
 import { themeBootScript } from "@/components/ThemeToggle";
 
-// Figtree is the single typeface for the whole system (shop + admin).
-// Variable font: one file covers every weight (listing weights downloaded five separate files).
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
+// Mona Sans (GitHub, SIL Open Font License) is the single typeface for the whole system (shop + admin).
+// Variable font: one file covers every weight (listing weights downloaded several separate files).
+const mainFont = Mona_Sans({ subsets: ["latin"], variable: "--font-main", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
@@ -32,7 +32,7 @@ export const viewport: Viewport = { themeColor: "#a10fe4", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-KE" className={figtree.variable} suppressHydrationWarning>
+    <html lang="en-KE" className={mainFont.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
