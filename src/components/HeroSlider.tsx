@@ -36,14 +36,14 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
             </>
           )}
           <div className={`relative text-white ${n === i ? "hero-in" : ""}`}>
-            <p className="flex items-center gap-2 font-heading text-lg font-bold">
-              {s.tag} <span className="rounded-full bg-accent px-2 py-0.5 font-sans text-xs font-medium text-ink">{s.badge}</span>
+            <p className="flex items-center gap-2 font-heading text-[15px] font-bold sm:text-lg">
+              {s.tag} <span className="rounded-full bg-accent px-2 py-0.5 font-sans text-[11px] font-medium text-ink sm:text-xs">{s.badge}</span>
             </p>
-            <h2 className={`mt-4 max-w-lg font-heading font-bold leading-[1.15] sm:text-5xl sm:leading-[1.2] ${s.photo ? "text-[28px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]" : "text-[34px]"}`}>{s.title}</h2>
-            <p className={`mt-4 max-w-md text-base text-white/90 ${s.photo ? "hidden sm:block" : ""}`}>{s.text}</p>
-            <Link href={s.href} tabIndex={n === i ? 0 : -1} className="mt-6 inline-flex items-center gap-3 sm:mt-8 rounded-full bg-brand-600 py-1.5 pl-5 pr-1.5 text-base font-semibold text-white hover:bg-brand-500">
+            <h2 className={`mt-2 max-w-lg font-heading text-[22px] font-bold leading-[1.2] sm:mt-4 sm:text-5xl sm:leading-[1.2] ${s.photo ? "drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]" : ""}`}>{s.title}</h2>
+            <p className={`mt-2 max-w-md text-sm text-white/90 sm:mt-4 sm:text-base ${s.photo ? "hidden sm:block" : ""}`}>{s.text}</p>
+            <Link href={s.href} tabIndex={n === i ? 0 : -1} className="mt-4 inline-flex items-center gap-2 rounded-full bg-brand-600 py-1 pl-4 pr-1 text-sm font-semibold text-white hover:bg-brand-500 sm:mt-8 sm:gap-3 sm:py-1.5 sm:pl-5 sm:pr-1.5 sm:text-base">
               {s.cta}
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-ink"><ArrowUpRight className="h-4 w-4" /></span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-ink sm:h-8 sm:w-8"><ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" /></span>
             </Link>
           </div>
           {s.image && !s.photo && (
