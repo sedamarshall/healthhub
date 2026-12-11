@@ -460,6 +460,15 @@ export async function saveHomeBlock(_p: FormState, f: FormData): Promise<FormSta
       return err(e);
     }
   }
+  let photo: string | undefined;
+  const photoFile = f.get("photo");
+  if (photoFile instanceof File && photoFile.size > 0) {
+    try {
+      photo = await saveProductImage(photoFile);
+    } catch (e) {
+      return err(e);
+    }
+  }
   const before = id ? await prisma.homeBlock.findUnique({ where: { id } }) : null;
   const data = {
     name: d.name, slug, type: d.type, tag: d.tag, badge: d.badge, title: d.title, text: d.text,
@@ -467,10 +476,12 @@ export async function saveHomeBlock(_p: FormState, f: FormData): Promise<FormSta
     isActive: f.get("isActive") !== "off",
     position: d.position ? Number(d.position) : before?.position ?? ((await prisma.homeBlock.aggregate({ _max: { position: true } }))._max.position ?? 0) + 1,
     ...(image ? { image } : f.get("removeImage") === "1" ? { image: null } : {}),
+    ...(photo ? { photo } : f.get("removePhoto") === "1" ? { photo: null } : {}),
   };
   if (id) {
     await prisma.homeBlock.update({ where: { id }, data });
     if (before?.image && (image || f.get("removeImage") === "1")) await deleteUploaded(before.image);
+    if (before?.photo && (photo || f.get("removePhoto") === "1")) await deleteUploaded(before.photo);
   } else await prisma.homeBlock.create({ data });
   homeChanged();
   redirect("/admin/home-page");
@@ -480,6 +491,7 @@ export async function deleteHomeBlock(f: FormData) {
   await requireStaff(["admin"]);
   const b = await prisma.homeBlock.delete({ where: { id: Number(f.get("id")) } }).catch(() => null);
   if (b?.image) await deleteUploaded(b.image);
+  if (b?.photo) await deleteUploaded(b.photo);
   homeChanged();
 }
 

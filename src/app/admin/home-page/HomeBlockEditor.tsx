@@ -59,6 +59,29 @@ export async function HomeBlockEditor({ id }: { id?: number }) {
         </div>
       </Section>
 
+      <Section title="Background Photo (hero only)">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_260px] sm:gap-6">
+          <div className="text-sm text-[#495057]">
+            <p>A lifestyle photo that fills the whole slide, with a dark overlay so the text stays readable. When set, it replaces the product image in the white circle.</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-[#919eab]">
+              <li>Landscape, about 1600 × 900 px. JPG or WEBP, ideally under 200 KB so it loads fast on mobile data.</li>
+              <li>Keep the main subject in the centre or on the right; the text sits on the left.</li>
+              <li>Only use photos you own or have the rights to use.</li>
+            </ul>
+            {b?.photo && (
+              <label className="mt-4 flex items-center gap-2 text-sm">
+                <input type="checkbox" name="removePhoto" value="1" className="h-4 w-4 accent-[#a10fe4]" /> Remove the current photo
+              </label>
+            )}
+          </div>
+          <div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {b?.photo && <img src={b.photo} alt="" className="mb-3 h-32 w-full rounded-xl bg-[#f9fafb] object-cover" />}
+            <UploadBox name="photo" title={b?.photo ? "Replace photo" : "Upload background photo"} />
+          </div>
+        </div>
+      </Section>
+
       <Section title="Display">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
           <FInput label="Order (lower shows first)" name="position" type="number" min={0} defaultValue={b?.position} />

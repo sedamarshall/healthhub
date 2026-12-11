@@ -488,6 +488,7 @@ model HomeBlock {
   ctaLabel  String    @default("Shop Now")
   href      String    @default("/search")
   image     String? // /uploads/... or /img/w/... product photo
+  photo     String? // hero only: full-width background photo shown behind a dark overlay
   bgColor   String    @default("#ffe9d6") // promo card background
   startsAt  DateTime?
   endsAt    DateTime?

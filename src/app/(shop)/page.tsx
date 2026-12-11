@@ -63,14 +63,14 @@ export default async function Home() {
   const img = (s?: string) => (s ? featured.find((p) => p.categories[0]?.category.slug === s)?.images[0]?.url : undefined) ?? undefined;
   const blocks = await getHomeBlocks();
   const builtInSlides: Slide[] = [
-    { tag: "Genuine medicines", badge: "Delivered", title: "Everything you need for wellness in one place.", text: "Over 4,000 medicines, vitamins, baby, skin and personal care products, delivered across Kenya.", href: "/search", cta: "Shop Now", image: featured[0]?.images[0]?.url, alt: featured[0]?.name ?? "" },
-    { tag: "Vitamins & supplements", badge: "Top brands", title: "Boost your health with trusted supplements.", text: "Daily vitamins, immunity boosters and sports nutrition from brands you know.", href: "/c/multi-vitamins", cta: "Shop Vitamins", image: img("multi-vitamins") ?? featured[1]?.images[0]?.url, alt: "Vitamins" },
-    { tag: "Skin & personal care", badge: "New in", title: "Top brands for skincare, haircare and more.", text: "La Roche-Posay, Cetaphil, Aveeno and more, at great prices.", href: "/c/skin-care", cta: "Shop Skin Care", image: img("skin-care") ?? featured[2]?.images[0]?.url, alt: "Skin care" },
-    { tag: "Health devices", badge: "At home", title: "BP monitors, glucometers, thermometers & more.", text: "Check your health at home with reliable diagnostic devices.", href: "/c/medical-diagnostic", cta: "Shop Devices", image: img("medical-diagnostic") ?? featured[3]?.images[0]?.url, alt: "Medical devices" },
+    { tag: "Genuine medicines", badge: "Delivered", title: "Everything you need for wellness in one place.", text: "Over 4,000 medicines, vitamins, baby, skin and personal care products, delivered across Kenya.", href: "/search", cta: "Shop Now", image: featured[0]?.images[0]?.url, photo: "/hero/medicines.webp", alt: "A pharmacist helping a customer choose a product" },
+    { tag: "Vitamins & supplements", badge: "Top brands", title: "Boost your health with trusted supplements.", text: "Daily vitamins, immunity boosters and sports nutrition from brands you know.", href: "/c/multi-vitamins", cta: "Shop Vitamins", image: img("multi-vitamins") ?? featured[1]?.images[0]?.url, photo: "/hero/vitamins.webp", alt: "A smiling woman outdoors" },
+    { tag: "Skin & personal care", badge: "New in", title: "Top brands for skincare, haircare and more.", text: "La Roche-Posay, Cetaphil, Aveeno and more, at great prices.", href: "/c/skin-care", cta: "Shop Skin Care", image: img("skin-care") ?? featured[2]?.images[0]?.url, photo: "/hero/skincare.webp", alt: "A woman with her skin care products" },
+    { tag: "Health devices", badge: "At home", title: "BP monitors, glucometers, thermometers & more.", text: "Check your health at home with reliable diagnostic devices.", href: "/c/medical-diagnostic", cta: "Shop Devices", image: img("medical-diagnostic") ?? featured[3]?.images[0]?.url, photo: "/hero/devices.webp", alt: "A blood pressure check at home" },
   ];
   // Admin → Home Page Control decides the slides; the built-in ones only show if none are active.
   const slides: Slide[] = blocks.hero.length
-    ? blocks.hero.map((b) => ({ tag: b.tag, badge: b.badge, title: b.title, text: b.text, href: b.href, cta: b.ctaLabel || "Shop Now", image: b.image ?? undefined, alt: b.title }))
+    ? blocks.hero.map((b) => ({ tag: b.tag, badge: b.badge, title: b.title, text: b.text, href: b.href, cta: b.ctaLabel || "Shop Now", image: b.image ?? undefined, photo: b.photo ?? undefined, alt: b.title }))
     : builtInSlides;
 
   const features = [

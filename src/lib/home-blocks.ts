@@ -5,7 +5,7 @@ import { prisma } from "./db";
 
 export type HomeBlockView = {
   id: number; type: string; tag: string; badge: string; title: string; text: string;
-  ctaLabel: string; href: string; image: string | null; bgColor: string;
+  ctaLabel: string; href: string; image: string | null; photo: string | null; bgColor: string;
   startsAt: string | null; endsAt: string | null;
 };
 
@@ -14,7 +14,7 @@ const load = unstable_cache(
     const rows = await prisma.homeBlock.findMany({ where: { isActive: true }, orderBy: [{ position: "asc" }, { id: "asc" }] });
     return rows.map((b) => ({
       id: b.id, type: b.type, tag: b.tag, badge: b.badge, title: b.title, text: b.text, ctaLabel: b.ctaLabel, href: b.href,
-      image: b.image, bgColor: b.bgColor, startsAt: b.startsAt?.toISOString() ?? null, endsAt: b.endsAt?.toISOString() ?? null,
+      image: b.image, photo: b.photo, bgColor: b.bgColor, startsAt: b.startsAt?.toISOString() ?? null, endsAt: b.endsAt?.toISOString() ?? null,
     }));
   },
   ["home-blocks"],
