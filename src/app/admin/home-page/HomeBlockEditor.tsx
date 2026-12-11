@@ -42,7 +42,7 @@ export async function HomeBlockEditor({ id }: { id?: number }) {
           <div className="text-sm text-[#495057]">
             <p>Use a clear product or lifestyle photo. PNG or WEBP with a white or transparent background looks best.</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-[#919eab]">
-              <li>Hero slider: square image, about 800 × 800 px, shown in a white circle.</li>
+              <li>Hero slider: square image, about 800 × 800 px, shown in a white circle. Not shown when the slide has a background photo (below).</li>
               <li>Promo banner: about 600 × 600 px, shown on the right of the card.</li>
             </ul>
             {b?.image && (
@@ -53,7 +53,8 @@ export async function HomeBlockEditor({ id }: { id?: number }) {
           </div>
           <div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {b?.image && <img src={b.image} alt="" className="mb-3 h-32 w-full rounded-xl bg-[#f9fafb] object-contain" />}
+            {b?.image && <img src={b.image} alt="" className={`mb-3 h-32 w-full rounded-xl bg-[#f9fafb] object-contain ${b.type === "hero" && b.photo ? "opacity-40" : ""}`} />}
+            {b?.image && b.type === "hero" && b.photo && <p className="mb-3 text-xs font-semibold text-[#b78103]">Not shown: this slide uses its background photo.</p>}
             <UploadBox name="image" title={b?.image ? "Replace image" : "Upload banner image"} />
           </div>
         </div>

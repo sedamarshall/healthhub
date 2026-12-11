@@ -42,7 +42,7 @@ export default async function HomePageControl({ searchParams }: { searchParams: 
               <Link href={`/admin/home-page/${b.id}`} className="flex items-center gap-3 hover:text-[#a10fe4]">
                 <span className="h-10 w-16 shrink-0 overflow-hidden rounded-lg" style={{ background: b.type === "promo" ? b.bgColor : "#560879" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {b.image && <img src={b.image} alt="" className="h-full w-full object-contain" />}
+                  {b.type === "hero" && b.photo ? <img src={b.photo} alt="" className="h-full w-full object-cover" /> : b.image && <img src={b.image} alt="" className="h-full w-full object-contain" />}
                 </span>
                 <span className="font-semibold">{b.name}</span>
               </Link>
