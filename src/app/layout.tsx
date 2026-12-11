@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: { card: "summary_large_image", title: s.seoTitle, description: s.seoDescription, images: ["/brand/og.png"] },
     // Preview / test addresses are kept out of search engines (see indexingAllowed).
     ...(indexingAllowed() ? {} : { robots: { index: false, follow: false } }),
-    icons: { icon: "/brand/favicon.png", apple: "/brand/favicon.png" },
+    icons: { icon: [{ url: "/brand/icon.svg", type: "image/svg+xml" }, { url: "/brand/favicon.png", sizes: "64x64", type: "image/png" }], apple: "/brand/apple-icon.png" },
     ...(s.googleVerification ? { verification: { google: s.googleVerification } } : {}),
   };
 }

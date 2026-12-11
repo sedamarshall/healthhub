@@ -16,9 +16,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { FileUploadIcon } from "@hugeicons/core-free-icons";
 import { ChevronDown, GridIcon, HeadsetIcon, TruckIcon } from "./Icons";
 
-/** Health Hub Chemist logo (from the old healthhub.ke site, served locally). On dark backgrounds it sits on a white chip. */
+/** Health Hub Chemist logo (vector, public/brand/logo.svg). On dark backgrounds it sits on a white chip. */
 export function Logo({ light = false }: { light?: boolean }) {
-  const img = <Image src="/brand/logo.png" alt="Health Hub Chemist" width={140} height={40} priority className="h-10 w-auto lg:h-[45px]" />;
+  const img = <Image src="/brand/logo.svg" alt="Health Hub Chemist" width={140} height={40} priority unoptimized className="h-10 w-auto lg:h-[45px]" />;
   return (
     <Link href="/" className={light ? "keep-white inline-flex rounded-xl bg-white px-4 py-2.5" : "logo-chip flex items-center"} aria-label="Health Hub Chemist home">
       {img}

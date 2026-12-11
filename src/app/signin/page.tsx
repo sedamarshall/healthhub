@@ -36,7 +36,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <div className="relative mx-auto w-full max-w-[672px] rounded-3xl bg-white p-5 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.35)] lg:p-10">
         <div className="mb-8 flex flex-col items-start">
           <Link href="/" className="logo-chip mb-8" aria-label="Health Hub Chemist home">
-            <Image src="/brand/logo.png" alt="Health Hub Chemist" width={140} height={40} priority className="h-10 w-auto" />
+            <Image src="/brand/logo.svg" alt="Health Hub Chemist" width={140} height={40} priority unoptimized className="h-10 w-auto" />
           </Link>
           <div className="relative mb-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
