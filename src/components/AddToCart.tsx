@@ -15,6 +15,7 @@ export function AddToCartButton({
   compact = false,
   buyNow = false,
   compactMobile = false,
+  sheet = false,
   className = "",
 }: {
   productId: number;
@@ -26,6 +27,8 @@ export function AddToCartButton({
   buyNow?: boolean;
   /** Product cards: smaller button, and the short label "Add" whenever the card is narrow (phones, 6-column grids). */
   compactMobile?: boolean;
+  /** Quick view sheet: slimmer buy row on phones. */
+  sheet?: boolean;
   className?: string;
 }) {
   const [qty, setQty] = useState(1);
@@ -46,11 +49,12 @@ export function AddToCartButton({
     });
 
   if (buyNow) {
+    const h = sheet ? "h-11 sm:h-12" : "h-12";
     // Reference layout: [ - 1 + ] [ Buy Now ] [ Add to Cart ] on one row (wraps on phones)
     return (
       <div className={`relative ${className}`}>
-        <div className="flex flex-wrap items-center gap-4 md:flex-nowrap">
-          <div className="flex h-12 max-w-[185px] flex-1 items-center justify-between rounded-[80px] border border-line px-4">
+        <div className={`flex flex-wrap items-center md:flex-nowrap ${sheet ? "gap-2 sm:gap-4" : "gap-4"}`}>
+          <div className={`flex ${h} flex-1 items-center justify-between rounded-[80px] border border-line ${sheet ? "max-w-[120px] px-3 sm:max-w-[185px] sm:px-4" : "max-w-[185px] px-4"}`}>
             <button type="button" className="text-ink disabled:opacity-30" disabled={disabled || qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg>
             </button>
@@ -60,20 +64,20 @@ export function AddToCartButton({
               inputMode="numeric"
               aria-label="Quantity"
               disabled={disabled}
-              className="w-12 bg-transparent text-center text-base font-semibold leading-6 text-ink outline-none"
+              className={`${sheet ? "w-8 sm:w-12" : "w-12"} bg-transparent text-center text-base font-semibold leading-6 text-ink outline-none`}
             />
             <button type="button" className="text-ink disabled:opacity-30" disabled={disabled || qty >= max} onClick={() => setQty((q) => Math.min(max, q + 1))} aria-label="Increase quantity">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
             </button>
           </div>
-          <button type="button" onClick={() => add(true)} disabled={disabled || pending} className="h-12 flex-1 whitespace-nowrap rounded-[80px] bg-accent px-5 text-base font-semibold leading-[26px] text-[#212b36] transition-colors hover:bg-[#17a690] disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={() => add(true)} disabled={disabled || pending} className={`${h} flex-1 whitespace-nowrap rounded-[80px] bg-accent px-5 text-base font-semibold leading-[26px] text-[#212b36] transition-colors hover:bg-[#17a690] disabled:cursor-not-allowed disabled:opacity-50`}>
             Buy Now
           </button>
           <button
             type="button"
             onClick={() => add()}
             disabled={disabled || pending}
-            className={`flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-[80px] px-5 text-base font-semibold leading-[26px] transition-colors md:w-auto md:flex-1 ${disabled ? "cursor-not-allowed bg-well text-faint" : "bg-brand-600 text-white shadow-[0_6px_15px_rgba(161,15,228,0.16)] hover:bg-brand-700"}`}
+            className={`flex ${h} w-full items-center justify-center gap-2 whitespace-nowrap rounded-[80px] px-5 text-base font-semibold leading-[26px] transition-colors md:w-auto md:flex-1 ${disabled ? "cursor-not-allowed bg-well text-faint" : "bg-brand-600 text-white shadow-[0_6px_15px_rgba(161,15,228,0.16)] hover:bg-brand-700"}`}
           >
             {!disabled && <CartHi size={20} />}
             {disabled ? "Out of stock" : pending ? "Adding…" : "Add to Cart"}
