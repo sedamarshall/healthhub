@@ -128,31 +128,31 @@ export default async function ProductPage({ params, searchParams }: Props) {
           <Gallery images={p.images.map((i) => ({ url: i.url, alt: i.alt ?? p.name }))} name={p.name} />
         </div>
 
-        <div className="mt-6 lg:col-span-6 lg:mt-0 xl:col-span-5">
-          <div className="rounded-3xl border border-line p-6">
-            {off > 0 && <span className={`relative mb-6 inline-block bg-sale px-1 text-sm font-medium uppercase leading-[22px] text-[#fff7cd] after:bg-sale ${RIBBON_TAIL}`}>Sales</span>}
-            {leaf && <p className="mb-6 text-xs font-bold uppercase leading-[18px] text-[#1890ff]">{leaf.name}</p>}
+        <div className="mt-3 sm:mt-6 lg:col-span-6 lg:mt-0 xl:col-span-5">
+          <div className="rounded-3xl border border-line p-4 sm:p-6">
+            {off > 0 && <span className={`relative mb-2 inline-block bg-sale sm:mb-6 px-1 text-sm font-medium uppercase leading-[22px] text-[#fff7cd] after:bg-sale ${RIBBON_TAIL}`}>Sales</span>}
+            {leaf && <p className="mb-1 text-xs font-bold uppercase leading-[18px] text-[#1890ff] sm:mb-6">{leaf.name}</p>}
             <div className="flex items-start justify-between gap-4">
-              <h1 className="line-clamp-2 font-heading text-2xl font-bold leading-tight text-ink sm:text-[32px] sm:leading-[48px]" title={p.name}>{p.name}</h1>
+              <h1 className="line-clamp-2 font-heading text-lg font-bold leading-snug text-ink sm:text-[32px] sm:leading-[48px]" title={p.name}>{p.name}</h1>
               <WishlistButton item={{ id: p.id, slug: p.slug, name: p.name, price: kes(price), image: p.images[0]?.url }} className="mt-1 !bg-[#f9fafb] text-muted" />
             </div>
-            <a href="#reviews" className="mt-4 flex items-center text-muted hover:text-brand-600">
+            <a href="#reviews" className="mt-1.5 flex items-center text-sm text-muted sm:mt-4 sm:text-base hover:text-brand-600">
               <Stars value={p.ratingAvg} />
               <span className="ml-1 inline-block">({p.ratingCount} review{p.ratingCount === 1 ? "" : "s"})</span>
             </a>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-3">
-              <span className={`relative text-2xl font-bold leading-9 text-ink ${off > 0 ? "pr-3 after:absolute after:right-0 after:top-1/2 after:h-6 after:w-px after:-translate-y-1/2 after:bg-line" : ""}`}>{kes(price)}</span>
-              {off > 0 && <span className="text-2xl leading-9 text-faint line-through">{kes(p.price)}</span>}
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 sm:mt-4">
+              <span className={`relative text-xl font-bold leading-8 sm:text-2xl sm:leading-9 text-ink ${off > 0 ? "pr-3 after:absolute after:right-0 after:top-1/2 after:h-6 after:w-px after:-translate-y-1/2 after:bg-line" : ""}`}>{kes(price)}</span>
+              {off > 0 && <span className="text-lg leading-8 text-faint line-through sm:text-2xl sm:leading-9">{kes(p.price)}</span>}
               {off > 0 && <span className={`relative bg-accent px-1 text-sm font-medium uppercase leading-[22px] text-black after:bg-accent ${RIBBON_TAIL}`}>{off}% Off</span>}
             </div>
             {saleActive(p) && p.saleEndsAt && <p className="mt-2 text-sm text-sale">Offer ends {p.saleEndsAt.toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</p>}
-            <p className={`mt-2 text-[15px] font-medium ${available ? (p.stockStatus === "special_order" ? "text-[#b78103]" : "text-brand-600") : "text-sale"}`}>{stockText}</p>
+            <p className={`mt-1 text-sm font-medium sm:mt-2 sm:text-[15px] ${available ? (p.stockStatus === "special_order" ? "text-[#b78103]" : "text-brand-600") : "text-sale"}`}>{stockText}</p>
 
-            <div className="my-6 border-t border-line" />
+            <div className="my-3 border-t border-line sm:my-6" />
 
             {p.rxClass === "pom" && (
-              <div className="mb-6 flex gap-3 rounded-2xl bg-accent-soft p-4 text-sm text-ink">
+              <div className="mb-4 flex sm:mb-6 gap-3 rounded-2xl bg-accent-soft p-4 text-sm text-ink">
                 <RxIcon className="h-6 w-6 shrink-0" />
                 <div>
                   <p className="font-semibold">Prescription-only medicine</p>
@@ -161,7 +161,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
               </div>
             )}
 
-            <p className="mb-4 font-semibold text-ink">Quantity:</p>
+            <p className="mb-4 hidden font-semibold text-ink sm:block">Quantity:</p>
             <AddToCartButton productId={p.id} disabled={!available} buyNow max={maxQty(p)} />
 
             <div className="my-6 border-t border-line" />
