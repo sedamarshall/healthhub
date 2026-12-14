@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -90,20 +90,29 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
       try {
         const r = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
         setRes(await r.json());
+        router.prefetch(`/search?q=${encodeURIComponent(term)}`); // so "View all" / Enter opens without a wait
       } catch {}
       setLoading(false);
     }, 220);
     return () => { clearTimeout(t); ctrl.abort(); };
-  }, [term]);
+  }, [term, router]);
+
+  // Leaving the window: it stays open (button shows "Opening…") until the next page is ready, then
+  // closes. Closing first left the old page on screen for a second or two, so taps looked ignored.
+  const [navigating, startNav] = useTransition();
+  const leaving = useRef(false);
+  const go = useCallback((url: string) => { leaving.current = true; startNav(() => router.push(url)); }, [router]);
+  useEffect(() => {
+    if (!navigating && leaving.current) { leaving.current = false; onClose(); }
+  }, [navigating, onClose]);
 
   const goSearch = useCallback((t: string) => {
-    if (!t.trim()) return;
+    if (!t.trim() || navigating) return;
     saveRecent(t);
-    onClose();
-    router.push(`/search?q=${encodeURIComponent(t.trim())}`);
-  }, [onClose, router]);
+    go(`/search?q=${encodeURIComponent(t.trim())}`);
+  }, [go, navigating]);
 
-  const openProduct = (p: SearchCard) => { saveRecent(term || p.name); onClose(); router.push(`/p/${p.slug}`); };
+  const openProduct = (p: SearchCard) => { if (navigating) return; saveRecent(term || p.name); go(`/p/${p.slug}`); };
 
   const onKey = (e: React.KeyboardEvent) => {
     const n = res?.items.length ?? 0;
@@ -135,7 +144,8 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
     <div className="fixed inset-x-0 top-0 z-[95] flex h-dvh justify-center bg-black/45 backdrop-blur-[2px] sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label="Search products" className="flex h-full max-h-dvh w-full flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[calc(100vh-48px)] sm:max-w-[900px] sm:rounded-3xl">
         {/* Header + search field */}
-        <div className="border-b border-line px-4 pb-4 pt-3 sm:px-6">
+        <div className="relative border-b border-line px-4 pb-4 pt-3 sm:px-6">
+          {navigating && <span className="absolute inset-x-0 bottom-0 h-0.5 animate-pulse bg-brand-600" aria-hidden="true" />}
           <div className="mb-3 flex items-center justify-between gap-3">
             <p className="truncate text-[15px] font-semibold text-ink">{term.length >= 2 ? <>Search results for &ldquo;{term}&rdquo;</> : "Search products"}</p>
             <button type="button" onClick={onClose} aria-label="Close search" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink hover:bg-well"><CloseIcon /></button>
@@ -220,9 +230,13 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
                   <span className="flex items-center gap-2 text-sm text-muted" aria-live="polite">
                     {res.total.toLocaleString()} found
                     {res.total > 0 && (
-                      <button type="button" onClick={() => goSearch(q)} className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1 font-semibold text-brand-700 hover:bg-brand-100">
-                        View all
-                        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                      <button type="button" onClick={() => goSearch(q)} disabled={navigating} aria-busy={navigating} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-50 px-3 py-1 font-semibold text-brand-700 hover:bg-brand-100 disabled:cursor-wait">
+                        {navigating ? "Opening…" : "View all"}
+                        {navigating ? (
+                          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-700/30 border-t-brand-700" aria-hidden="true" />
+                        ) : (
+                          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                        )}
                       </button>
                     )}
                   </span>
