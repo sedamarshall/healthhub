@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import { siteUrl } from "@/lib/config";
 
 /** Old image URLs (/image/catalog/...) → 301 to the re-hosted copy, so Google Images links keep working. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
@@ -11,6 +12,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     `https://healthhub.ke/image/${path.join("/")}`,
   ];
   const img = await prisma.productImage.findFirst({ where: { originalUrl: { in: candidates } }, select: { url: true } });
-  if (img && img.url.startsWith("/")) return NextResponse.redirect(new URL(img.url, req.nextUrl.origin), 301);
+  if (img && img.url.startsWith("/")) return NextResponse.redirect(siteUrl(img.url), 301);
   return new NextResponse("Not found", { status: 404 });
 }

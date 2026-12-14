@@ -3,6 +3,28 @@ import { prisma } from "@/lib/db";
 import { IPAY, ipaySimulated, verifyWithIpn } from "@/lib/ipay";
 import { markPaymentFailed, markPaymentPaid } from "@/lib/orders";
 import { allow, clientIp } from "@/lib/ratelimit";
+import { siteUrl } from "@/lib/config";
+
+/**
+ * Which payment is this callback about? We send iPay our own reference (inv), but live iPay returns
+ * the order number in ivm (and in id / p1). So try the exact reference first, then the order's most
+ * recent payment still waiting for confirmation (each "Pay" click creates one), then its latest one
+ * (a repeat callback for a payment already confirmed is then recognised as such).
+ */
+async function findPayment(q: URLSearchParams) {
+  const ivm = (q.get("ivm") ?? "").slice(0, 80);
+  if (ivm) {
+    const exact = await prisma.payment.findUnique({ where: { reference: ivm }, include: { order: true } });
+    if (exact) return exact;
+  }
+  const number = (q.get("id") || q.get("p1") || ivm).slice(0, 40);
+  if (!number) return null;
+  const where = { provider: "ipay", order: { number } };
+  return (
+    (await prisma.payment.findFirst({ where: { ...where, status: "pending" }, orderBy: { createdAt: "desc" }, include: { order: true } })) ??
+    (await prisma.payment.findFirst({ where, orderBy: { createdAt: "desc" }, include: { order: true } }))
+  );
+}
 
 /**
  * iPay sends the customer back here after paying (cbk). The query string is not trusted on its own:
@@ -11,10 +33,10 @@ import { allow, clientIp } from "@/lib/ratelimit";
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   if (!(await allow(`ipaycb:${await clientIp()}`, 30, 10 * 60_000))) return new NextResponse("Too many requests", { status: 429 });
-  const reference = q.get("ivm") ?? ""; // our invoice = Payment.reference
-  const payment = reference ? await prisma.payment.findUnique({ where: { reference }, include: { order: true } }) : null;
-  if (!payment) return NextResponse.redirect(new URL("/", req.nextUrl.origin));
-  const back = new URL(`/order/${encodeURIComponent(payment.order.number)}?t=${encodeURIComponent(payment.order.accessToken)}`, req.nextUrl.origin);
+  const payment = await findPayment(q);
+  if (!payment) return NextResponse.redirect(siteUrl("/"));
+  const reference = payment.reference;
+  const back = siteUrl(`/order/${encodeURIComponent(payment.order.number)}?t=${encodeURIComponent(payment.order.accessToken)}`);
 
   // Development stand-in (no iPay keys, never in production).
   if (ipaySimulated() && q.get("simulated")) {

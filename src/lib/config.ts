@@ -6,6 +6,11 @@ export const STORE = {
   appUrl: process.env.APP_URL || "http://localhost:3000",
 };
 
+/** Absolute URL on the public site, for redirects. Always built from APP_URL: behind nginx the
+ *  server only sees its private address (e.g. http://127.0.0.1:3010), so the request's own URL
+ *  would send visitors to localhost. */
+export const siteUrl = (path: string) => new URL(path, STORE.appUrl);
+
 export const ADDRESS_TYPES = ["Home Address", "Office Address", "Others"];
 
 export const ORDER_STATUS_LABEL: Record<string, string> = {

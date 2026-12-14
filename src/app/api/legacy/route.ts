@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import { siteUrl } from "@/lib/config";
 
 /**
  * 301 redirects for old OpenCart URLs. next.config.ts rewrites /index.php here, so
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const route = sp.get("route") ?? "";
   // Only paths on this site ("//other.site" or "/\\other.site" would leave it).
-  const go = (path: string) => NextResponse.redirect(new URL(/^\/(?![\/\\])/.test(path) ? path : "/", req.nextUrl.origin), 301);
+  const go = (path: string) => NextResponse.redirect(siteUrl(/^\/(?![\/\\])/.test(path) ? path : "/"), 301);
 
   if (route === "product/product") {
     const id = Number(sp.get("product_id"));
