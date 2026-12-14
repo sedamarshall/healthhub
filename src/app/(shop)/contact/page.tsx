@@ -22,7 +22,7 @@ export default async function ContactPage() {
     <div className="container-x py-6">
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Contact" }]} />
       <h1 className="section-title mb-8">Contact Us</h1>
-      <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr]">
         <div className="space-y-4">
           {cards.map((c) => (
             <div key={c.t} className="flex items-center gap-4 rounded-2xl border border-line p-6">

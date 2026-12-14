@@ -75,7 +75,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         </ol>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_420px]">
         <div className="space-y-6">
           {payable && !methods.ipay && (
             <p className="rounded-2xl border border-line bg-accent-soft p-5 text-[15px]">Online payment is temporarily unavailable. Please call us on {settings.phone} to complete your order.</p>
@@ -86,7 +86,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
           <section className={box}>
             <h2 className={head}>Order Details</h2>
-            <dl className="grid gap-5 p-6 sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
               <div><dt className="text-sm text-muted">Order ID</dt><dd className="mt-1 font-semibold text-ink">#{order.number}</dd></div>
               <div><dt className="text-sm text-muted">Order status</dt><dd className="mt-1 font-semibold text-brand-600">{orderStatusLabel(order.status, pickup)}</dd></div>
               <div><dt className="text-sm text-muted">Amount Payable</dt><dd className="mt-1 font-semibold text-ink">{kes(order.total)} <span className={paid ? "text-brand-600" : "text-sale"}>({paid ? "Paid" : "Unpaid"})</span></dd></div>

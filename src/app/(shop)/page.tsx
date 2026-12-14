@@ -134,7 +134,7 @@ export default async function Home() {
       </section>
 
       <Band color="bg-sun" title="Top Selling Products" subtitle="Popular picks across the store">
-        <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr_1.2fr]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.2fr_1.2fr]">
           <div className="flex flex-col justify-between rounded-3xl bg-white p-6">
             <div className="relative mx-auto aspect-square w-full max-w-[260px]">
               {popular[0]?.images[0] && <Image src={popular[0].images[0].url} alt={popular[0].name} fill sizes="260px" className="object-contain" />}
@@ -160,7 +160,7 @@ export default async function Home() {
         <ProductTabs tabs={[{ label: "All Products", slug: null }, ...tabCats.map((c) => ({ label: c.name, slug: c.slug }))]} first={<ProductGrid products={all} />} />
       </section>
 
-      <section className="container-x grid gap-6 py-8 md:grid-cols-3">
+      <section className="container-x grid grid-cols-1 gap-6 py-8 md:grid-cols-3">
         {banners.map((b) => (
           <Link key={b.title} href={b.href} className="tile-tint group relative flex min-h-[220px] items-center overflow-hidden rounded-3xl p-7" style={tileStyle(b.bg)}>
             <div className="relative z-10 max-w-[55%]">
@@ -184,7 +184,7 @@ export default async function Home() {
 
       {sale.length > 0 && (
         <section className="container-x py-8">
-          <div className="grid gap-6 rounded-[32px] bg-brand-900 p-6 sm:p-10 lg:grid-cols-[360px_1fr]">
+          <div className="grid grid-cols-1 gap-6 rounded-[32px] bg-brand-900 p-6 sm:p-10 lg:grid-cols-[360px_1fr]">
             <div className="text-white">
               <p className="font-heading text-lg font-bold text-accent">Limited Time Offer</p>
               <h2 className="mt-2 font-heading text-4xl font-bold">Hot Deals This Week</h2>

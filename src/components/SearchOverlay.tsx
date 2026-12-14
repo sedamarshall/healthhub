@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { addToCart } from "@/app/actions/cart";
+import { addToCart, loadCartSummary, updateCartItem, type CartLine, type CartSummary } from "@/app/actions/cart";
+import { CART_CHANGED, openCartDrawer } from "./CartDrawer";
 import type { SearchCard } from "@/app/api/search/route";
 import { CloseIcon, SearchIcon } from "./Icons";
 import { lockScroll } from "@/lib/scroll-lock";
@@ -49,6 +50,7 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
   const [recent, setRecent] = useState<string[]>([]);
   const [listening, setListening] = useState(false);
   const [active, setActive] = useState(-1);
+  const [cart, setCart] = useState<CartSummary | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const term = q.trim();
@@ -62,6 +64,16 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
     const unlock = lockScroll();
     return () => { clearTimeout(t); unlock(); };
   }, [open, initial]);
+
+  // The cart (bar at the bottom, steppers on cards): loaded on opening and whenever it changes.
+  const refreshCart = useCallback(() => { loadCartSummary().then(setCart).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!open) return;
+    refreshCart();
+    window.addEventListener(CART_CHANGED, refreshCart);
+    return () => window.removeEventListener(CART_CHANGED, refreshCart);
+  }, [open, refreshCart]);
+  const cartChanged = useCallback(() => { refreshCart(); router.refresh(); }, [refreshCart, router]);
 
   // The "before typing" content is loaded once.
   useEffect(() => {
@@ -120,8 +132,8 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
 
   // Rendered into <body> (portal): inside the header it would be trapped under the phone's bottom bar.
   return createPortal(
-    <div className="fixed inset-0 z-[95] flex justify-center bg-black/45 backdrop-blur-[2px] sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Search products" className="flex h-full w-full flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[calc(100vh-48px)] sm:max-w-[900px] sm:rounded-3xl">
+    <div className="fixed inset-x-0 top-0 z-[95] flex h-dvh justify-center bg-black/45 backdrop-blur-[2px] sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label="Search products" className="flex h-full max-h-dvh w-full flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[calc(100vh-48px)] sm:max-w-[900px] sm:rounded-3xl">
         {/* Header + search field */}
         <div className="border-b border-line px-4 pb-4 pt-3 sm:px-6">
           <div className="mb-3 flex items-center justify-between gap-3">
@@ -195,7 +207,7 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
               {!!start?.products.length && (
                 <section>
                   <h3 className="mb-2 text-sm font-semibold text-muted">Popular products</h3>
-                  <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">{start.products.map((p) => <ResultCard key={p.id} p={p} onOpen={() => openProduct(p)} onClose={onClose} />)}</div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">{start.products.map((p) => <ResultCard key={p.id} p={p} line={cart?.lines[p.id]} onCart={cartChanged} onOpen={() => openProduct(p)} onClose={onClose} />)}</div>
                 </section>
               )}
               {!start && <SkeletonGrid />}
@@ -204,7 +216,17 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
             <section>
               <div className="mb-2 flex items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold text-muted">Search results</h3>
-                {res && <span className="text-sm text-muted" aria-live="polite">{res.total.toLocaleString()} product{res.total === 1 ? "" : "s"} found</span>}
+                {res && (
+                  <span className="flex items-center gap-2 text-sm text-muted" aria-live="polite">
+                    {res.total.toLocaleString()} found
+                    {res.total > 0 && (
+                      <button type="button" onClick={() => goSearch(q)} className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1 font-semibold text-brand-700 hover:bg-brand-100">
+                        View all
+                        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                      </button>
+                    )}
+                  </span>
+                )}
               </div>
               {loading && !res ? (
                 <SkeletonGrid />
@@ -215,20 +237,23 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
                   <Link href="/contact" onClick={onClose} className="mt-4 inline-flex h-10 items-center rounded-full bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">Ask a pharmacist</Link>
                 </div>
               ) : (
-                <div className={`grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 ${loading ? "opacity-60" : ""}`}>
-                  {res?.items.map((p, i) => <ResultCard key={p.id} p={p} index={i} active={i === active} onOpen={() => openProduct(p)} onClose={onClose} />)}
+                <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 ${loading ? "opacity-60" : ""}`}>
+                  {res?.items.map((p, i) => <ResultCard key={p.id} p={p} index={i} active={i === active} line={cart?.lines[p.id]} onCart={cartChanged} onOpen={() => openProduct(p)} onClose={onClose} />)}
                 </div>
               )}
             </section>
           )}
         </div>
 
-        {res && res.total > 0 && term.length >= 2 && (
-          <div className="border-t border-line px-4 py-3 sm:px-6">
-            <button type="button" onClick={() => goSearch(q)} className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-600 text-[15px] font-semibold text-white hover:bg-brand-700">
-              View all {res.total.toLocaleString()} result{res.total === 1 ? "" : "s"}
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-            </button>
+        {/* Cart bar: shop by searching one product after another, then go straight to the cart or checkout. */}
+        {cart && cart.count > 0 && (
+          <div className="flex items-center gap-2 border-t border-line bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-3">
+            <div className="mr-auto leading-tight">
+              <span className="block whitespace-nowrap text-xs text-muted">{cart.count} item{cart.count === 1 ? "" : "s"} in cart</span>
+              <span className="block whitespace-nowrap font-bold text-ink">{kes(cart.subtotal)}</span>
+            </div>
+            <button type="button" onClick={openCartDrawer} className="h-11 shrink-0 rounded-full border border-line px-3 text-sm sm:px-4 font-semibold text-ink hover:border-ink">View cart</button>
+            <Link href="/checkout" onClick={onClose} className="flex h-11 shrink-0 items-center rounded-full bg-brand-600 px-3 text-sm sm:px-4 font-semibold text-white hover:bg-brand-700">Checkout</Link>
           </div>
         )}
       </div>
@@ -239,24 +264,31 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
 
 function SkeletonGrid() {
   return (
-    <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3" aria-hidden="true">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3" aria-hidden="true">
       {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-[84px] animate-pulse rounded-2xl bg-well" />)}
     </div>
   );
 }
 
 /** Compact result: photo, name, category, price, and a round add-to-cart (or "View alternatives" when out of stock). */
-function ResultCard({ p, index, active, onOpen, onClose }: { p: SearchCard; index?: number; active?: boolean; onOpen: () => void; onClose: () => void }) {
-  const router = useRouter();
+function ResultCard({ p, index, active, line, onCart, onOpen, onClose }: { p: SearchCard; index?: number; active?: boolean; line?: CartLine; onCart: () => void; onOpen: () => void; onClose: () => void }) {
   const [state, setState] = useState<"idle" | "adding" | "added" | "error">("idle");
+  const [busy, setBusy] = useState(false);
   const off = p.was ? Math.round(((p.was - p.price) / p.was) * 100) : 0;
 
   const add = async () => {
     setState("adding");
     const r = await addToCart(p.id, 1).catch(() => ({ ok: false }));
     setState(r.ok ? "added" : "error");
-    if (r.ok) router.refresh(); // header cart count
+    if (r.ok) onCart(); // cart bar, stepper and header count
     setTimeout(() => setState("idle"), 1800);
+  };
+  const setQty = async (qty: number) => {
+    if (!line || busy) return;
+    setBusy(true);
+    await updateCartItem(line.itemId, qty).catch(() => {});
+    onCart();
+    setBusy(false);
   };
 
   return (
@@ -278,7 +310,13 @@ function ResultCard({ p, index, active, onOpen, onClose }: { p: SearchCard; inde
         </span>
         {!p.available && <span className="mt-0.5 block text-xs font-semibold text-sale">Out of stock</span>}
       </button>
-      {p.available ? (
+      {p.available && line ? (
+        <div className={`flex h-9 shrink-0 items-center rounded-full border border-brand-600 bg-white ${busy ? "opacity-60" : ""}`}>
+          <button type="button" onClick={() => setQty(line.qty - 1)} disabled={busy} aria-label={line.qty === 1 ? `Remove ${p.name} from cart` : `One less ${p.name}`} className="flex h-9 w-8 items-center justify-center text-lg font-semibold text-brand-700">−</button>
+          <span className="min-w-5 text-center text-sm font-bold text-ink" aria-live="polite">{line.qty}</span>
+          <button type="button" onClick={() => setQty(line.qty + 1)} disabled={busy || line.qty >= line.max} aria-label={`One more ${p.name}`} className="flex h-9 w-8 items-center justify-center text-lg font-semibold text-brand-700 disabled:opacity-40">+</button>
+        </div>
+      ) : p.available ? (
         <button
           type="button"
           onClick={add}
@@ -296,7 +334,7 @@ function ResultCard({ p, index, active, onOpen, onClose }: { p: SearchCard; inde
         </button>
       ) : (
         <Link href={p.categorySlug ? `/c/${p.categorySlug}` : `/search?q=${encodeURIComponent(p.name.split(" ")[0])}`} onClick={onClose} className="shrink-0 whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand-600 hover:text-brand-600">
-          View alternatives
+          <span className="sm:hidden">Alternatives</span><span className="hidden sm:inline">View alternatives</span>
         </Link>
       )}
     </div>

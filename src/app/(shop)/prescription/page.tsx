@@ -39,7 +39,7 @@ export default async function PrescriptionPage() {
       <h1 className="section-title mb-2">Upload Prescription</h1>
       <p className="mb-8 max-w-2xl text-muted">Send us a photo of your prescription. Our pharmacist checks it, calls you with the price and delivery options, and we deliver to your door.</p>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
         <div className="overflow-hidden rounded-2xl border border-line">
           <h2 className="bg-well px-6 py-4 font-heading text-xl font-bold">Your prescription</h2>
           <div className="p-6">

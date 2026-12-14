@@ -146,7 +146,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </nav>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr]">
         <aside className="hidden h-fit rounded-2xl border border-line p-4 lg:block">
           <div className="mb-3 flex items-center gap-3 border-b border-line px-2 pb-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{initials}</span>

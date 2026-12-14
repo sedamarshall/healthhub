@@ -102,7 +102,7 @@ function QuickViewModal({ slug, onClose }: { slug: string; onClose: () => void }
         ) : !p ? (
           <Skeleton />
         ) : (
-          <div className="grid overflow-y-auto md:grid-cols-[1fr_1.05fr]">
+          <div className="grid grid-cols-1 overflow-y-auto md:grid-cols-[1fr_1.05fr]">
             {/* Gallery */}
             <div className="p-3 sm:p-6 md:sticky md:top-0 md:self-start">
               <div className="group relative h-32 overflow-hidden rounded-2xl bg-[#f4f3f5] sm:h-auto sm:aspect-[4/3] md:aspect-square">
@@ -226,7 +226,7 @@ function QuickViewModal({ slug, onClose }: { slug: string; onClose: () => void }
 
 function Skeleton() {
   return (
-    <div className="grid gap-6 p-6 md:grid-cols-2" aria-busy="true" aria-label="Loading">
+    <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-2" aria-busy="true" aria-label="Loading">
       <div className="aspect-square animate-pulse rounded-2xl bg-well" />
       <div className="space-y-4 pt-2">
         <div className="h-3 w-24 animate-pulse rounded bg-well" />

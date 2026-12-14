@@ -42,7 +42,7 @@ export function ReviewForm({ productId, name, email }: { productId: number; name
         </div>
       </div>
       <FieldArea label="Comment *" name="comment" rows={4} required minLength={5} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Name *" name="name" required value={who.name} onChange={(e) => setWho((w) => ({ ...w, name: e.target.value }))} />
         <Field label="Email *" name="email" type="email" required value={who.email} onChange={(e) => setWho((w) => ({ ...w, email: e.target.value }))} />
       </div>

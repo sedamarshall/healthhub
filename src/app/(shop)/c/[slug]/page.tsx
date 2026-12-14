@@ -50,7 +50,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   return (
     <div className="container-x py-6">
       <Breadcrumbs items={[{ name: "Home", href: "/" }, ...trail, { name: cat.name }]} />
-      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr]">
         <div className="hidden lg:block"><ShopSidebar base={`/c/${cat.slug}`} params={params2} activeSlug={cat.slug} /></div>
         <div className="min-w-0">
           <h1 className="section-title mb-4">{cat.name}</h1>

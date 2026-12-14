@@ -30,9 +30,9 @@ const schema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
   phone: z.string().trim(),
   company: opt(80),
-  address1: z.string().trim().min(1, "Enter your address").max(200),
-  address2: opt(120),
-  city: z.string().trim().min(1, "Enter your city or town").max(80),
+  address1: z.string().trim().min(1, "Enter your location").max(200),
+  address2: opt(300),
+  city: opt(80),
   postcode: opt(10),
   county: z.string().trim().min(1, "Choose your county").max(60),
   password: opt(200),
@@ -42,7 +42,7 @@ const schema = z.object({
   shipLastName: opt(60),
   shipCompany: opt(80),
   shipAddress1: opt(200),
-  shipAddress2: opt(120),
+  shipAddress2: opt(300),
   shipCity: opt(80),
   shipPostcode: opt(10),
   shipCounty: opt(60),
@@ -55,8 +55,8 @@ const schema = z.object({
 /** Which checkout step a field lives on (so an error reopens that step). */
 const STEP_OF: Record<string, number> = {
   firstName: 2, lastName: 2, email: 2, phone: 2, company: 2, address1: 2, address2: 2, city: 2, postcode: 2, county: 2, password: 2, confirm: 2,
-  shipFirstName: 3, shipLastName: 3, shipCompany: 3, shipAddress1: 3, shipAddress2: 3, shipCity: 3, shipPostcode: 3, shipCounty: 3,
-  zone: 4, notes: 4, payMethod: 5, agree: 5,
+  shipFirstName: 2, shipLastName: 2, shipCompany: 2, shipAddress1: 2, shipAddress2: 2, shipCity: 2, shipPostcode: 2, shipCounty: 2,
+  zone: 3, notes: 3, payMethod: 4, agree: 4,
 };
 
 const RX_TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -75,19 +75,19 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   const parsed = schema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return { error: issue.message, step: STEP_OF[String(issue.path[0])] ?? 6, fields };
+    return { error: issue.message, step: STEP_OF[String(issue.path[0])] ?? 5, fields };
   }
   const d = parsed.data;
   const zone = (await getShippingOptions()).find((z) => z.id === d.zone);
-  if (!zone) return { error: "Choose a delivery method", step: 4, fields };
+  if (!zone) return { error: "Choose a delivery method", step: 3, fields };
   const pickup = !zone.needsAddress;
   const phone = normalizeKenyanPhone(d.phone);
   if (!phone) return { error: "Enter a valid Safaricom/Airtel number, e.g. 0712 345 678", step: 2, fields };
   const ship = d.shipDifferent === "1";
-  if (ship && !pickup && (!d.shipFirstName || !d.shipLastName || !d.shipAddress1 || !d.shipCity || !d.shipCounty)) {
-    return { error: "Complete the delivery address, or tick \"same as billing address\"", step: 3, fields };
+  if (ship && !pickup && (!d.shipFirstName || !d.shipLastName || !d.shipAddress1 || !d.shipCounty)) {
+    return { error: "Complete the delivery location, or tick \"same as billing address\"", step: 2, fields };
   }
-  if (d.agree !== "1") return { error: "Please agree to the Terms & Conditions", step: 5, fields };
+  if (d.agree !== "1") return { error: "Please agree to the Terms & Conditions", step: 4, fields };
 
   let session = await getSession();
   const wantsAccount = !session && d.account === "register";
@@ -112,7 +112,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
 
   const methods = await paymentMethods();
   const payMethod = "ipay";
-  if (d.payMethod && !methods.ipay) return { error: "That payment method isn't available right now", step: 5, fields };
+  if (d.payMethod && !methods.ipay) return { error: "That payment method isn't available right now", step: 4, fields };
 
   // Coupon (validated again here; the cookie is only a hint)
   const code = await getCartCoupon();
@@ -122,7 +122,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
     const r = await evaluateCoupon(code, cart.subtotal);
     if (!r.ok) {
       (await cookies()).delete(COUPON_COOKIE);
-      return { error: `Coupon ${code.toUpperCase()} no longer applies (${r.message}), so we removed it. Check your total and place the order again.`, step: 6, fields };
+      return { error: `Coupon ${code.toUpperCase()} no longer applies (${r.message}), so we removed it. Check your total and place the order again.`, step: 5, fields };
     }
     discount = r.discount;
     couponCode = r.code;
@@ -132,11 +132,11 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   let rxFile: { path: string; name: string; type: string } | null = null;
   if (cart.hasRx) {
     const file = form.get("prescription");
-    if (!(file instanceof File) || file.size === 0) return { error: "Please upload your prescription (photo or PDF)", step: 5, fields };
-    if (file.size > RX_MAX_BYTES) return { error: "Prescription file must be under 8 MB", step: 5, fields };
+    if (!(file instanceof File) || file.size === 0) return { error: "Please upload your prescription (photo or PDF)", step: 4, fields };
+    if (file.size > RX_MAX_BYTES) return { error: "Prescription file must be under 8 MB", step: 4, fields };
     const buf = Buffer.from(await file.arrayBuffer());
     const real = sniffType(buf); // check the actual bytes, not the type the browser claims
-    if (!real || !RX_TYPES[real]) return { error: "Prescription must be a PDF, JPG, PNG or WEBP file", step: 5, fields };
+    if (!real || !RX_TYPES[real]) return { error: "Prescription must be a PDF, JPG, PNG or WEBP file", step: 4, fields };
     const dir = join(process.cwd(), "storage", "prescriptions");
     await mkdir(dir, { recursive: true });
     const stored = `${Date.now()}-${randomBytes(8).toString("hex")}.${RX_TYPES[real]}`;
@@ -151,7 +151,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
         email: d.email.toLowerCase(),
         phone,
         passwordHash: await hashPassword(d.password),
-        county: d.county, town: d.city, street: d.address1, apartment: d.address2 || null,
+        county: d.county, town: d.city || null, street: d.address1, apartment: d.address2 || null,
       },
     });
     notifyWelcome(user);
@@ -185,7 +185,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
         email: d.email.toLowerCase(),
         phone,
         county: pickup ? "-" : to.county || "-",
-        town: pickup ? zone.title : [to.city, to.postcode].filter(Boolean).join(" "),
+        town: pickup ? zone.title : [to.city, to.postcode].filter(Boolean).join(" ") || to.county || "-",
         address: pickup ? zone.title : street,
         notes: d.notes || null,
         deliveryZone: zone.title,
@@ -215,7 +215,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   notifyOrder(created.id, cart.hasRx ? "rx_pending" : "placed");
   if (session && !wantsAccount) {
     // remember the billing address for next time
-    await prisma.user.update({ where: { id: session.uid }, data: { county: d.county, town: d.city, street: d.address1, apartment: d.address2 || null } });
+    await prisma.user.update({ where: { id: session.uid }, data: { county: d.county, town: d.city || null, street: d.address1, apartment: d.address2 || null } });
   }
   (await cookies()).delete(COUPON_COOKIE);
 

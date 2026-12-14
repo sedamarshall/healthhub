@@ -29,7 +29,7 @@ export async function Footer() {
           </div>
         </div>
 
-        <div className="container-x grid gap-10 pb-10 pt-32 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]">
+        <div className="container-x grid grid-cols-1 gap-10 pb-10 pt-32 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]">
           <div>
             <Logo light />
             <p className="mt-5 max-w-xs text-[15px] leading-relaxed text-white/85">

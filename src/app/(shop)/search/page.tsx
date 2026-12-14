@@ -51,7 +51,7 @@ export default async function SearchPage({ searchParams }: Props) {
   return (
     <div className="container-x py-6">
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: q ? "Search" : "Shop" }]} />
-      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr]">
         <div className="hidden lg:block"><ShopSidebar base="/search" params={params} /></div>
         <div className="min-w-0">
           <h1 className="section-title mb-4">{q ? <>Results for “{q}”</> : "Shop All Products"}</h1>

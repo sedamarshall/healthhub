@@ -19,7 +19,7 @@ export function ProfileForm({ name, email, phone }: { name: string; email: strin
   const [s, action, pending] = useActionState<AccountState, FormData>(updateProfile, {});
   return (
     <form onSubmit={keepFields(action)} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Full name" name="name" required defaultValue={name} autoComplete="name" />
         <Field label="Phone number" name="phone" type="tel" required defaultValue={phone} autoComplete="tel" />
         <Field label="Email address" name="email" type="email" required defaultValue={email} autoComplete="email" className="sm:col-span-2" />
@@ -35,7 +35,7 @@ export function PasswordForm() {
   const [s, action, pending] = useActionState<AccountState, FormData>(changePassword, {});
   return (
     <form onSubmit={keepFields(action)} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Field label="Current password" name="current" type="password" required autoComplete="current-password" />
         <Field label="New password" name="next" type="password" required minLength={8} autoComplete="new-password" />
         <Field label="Confirm new password" name="confirm" type="password" required minLength={8} autoComplete="new-password" />
@@ -50,7 +50,7 @@ export function AddressForm({ v, types }: { v: { county?: string | null; town?: 
   const [s, action, pending] = useActionState<AccountState, FormData>(saveAddress, {});
   return (
     <form onSubmit={keepFields(action)} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FieldSelect label="County" name="county" defaultValue={v.county ?? "Nairobi"}>
           {COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </FieldSelect>

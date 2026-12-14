@@ -207,7 +207,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 ))}
               </tbody>
             </table>,
-            <div key="r" className="grid gap-8 xl:grid-cols-[380px_1fr]">
+            <div key="r" className="grid grid-cols-1 gap-8 xl:grid-cols-[380px_1fr]">
               <div className="space-y-6">
                 <div className="rounded-2xl border border-line p-6">
                   <p className="font-semibold text-ink">Average Rating</p>

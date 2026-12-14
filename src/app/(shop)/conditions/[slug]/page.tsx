@@ -56,7 +56,7 @@ export default async function ConditionPage({ params, searchParams }: Props) {
       {faq.length > 0 && <JsonLd data={faqGraph(faq)} />}
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Shop by Condition", href: "/conditions" }, { name: c.name }]} />
 
-      <section className="mb-8 grid gap-6 overflow-hidden rounded-3xl border border-line bg-well/40 p-5 sm:p-8 lg:grid-cols-[1fr_280px]">
+      <section className="mb-8 grid grid-cols-1 gap-6 overflow-hidden rounded-3xl border border-line bg-well/40 p-5 sm:p-8 lg:grid-cols-[1fr_280px]">
         <div className="min-w-0">
           <p className="mb-2 text-sm font-semibold text-brand-700">Shop by condition</p>
           <h1 className="section-title mb-3">{c.name}</h1>
@@ -84,7 +84,7 @@ export default async function ConditionPage({ params, searchParams }: Props) {
         )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr]">
         <div className="hidden lg:block"><ShopSidebar base={base} params={params2} /></div>
         <div className="min-w-0">
           <h2 className="mb-4 font-heading text-2xl font-bold text-ink">Products for {c.name.toLowerCase()}</h2>

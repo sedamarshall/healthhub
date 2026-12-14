@@ -64,6 +64,17 @@ export async function applyCoupon(code: string): Promise<CartResult> {
 export type DrawerItem = { id: number; productId: number; qty: number; max: number; name: string; slug: string; image: string | null; price: number; oldPrice: number | null; rx: boolean };
 export type DrawerProduct = { id: number; name: string; slug: string; image: string | null; price: number; oldPrice: number | null; brand: string | null; onSale: boolean };
 
+export type CartLine = { itemId: number; qty: number; max: number };
+export type CartSummary = { count: number; subtotal: number; lines: Record<number, CartLine> };
+
+/** What the search window needs: the cart total, and each product's line for its quantity stepper. */
+export async function loadCartSummary(): Promise<CartSummary> {
+  const cart = await getCart();
+  const lines: Record<number, CartLine> = {};
+  for (const i of cart.items) lines[i.product.id] = { itemId: i.id, qty: i.qty, max: maxQty(i.product) || i.qty };
+  return { count: cart.count, subtotal: cart.subtotal, lines };
+}
+
 /** Everything the header cart drawer shows: the cart lines and up to 6 similar products. */
 export async function loadCartDrawer(): Promise<{ items: DrawerItem[]; subtotal: number; count: number; similar: DrawerProduct[] }> {
   const cart = await getCart();

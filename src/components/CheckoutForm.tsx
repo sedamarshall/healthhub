@@ -111,7 +111,6 @@ export function CheckoutForm({
   const [step, setStep] = useState(first);
   const [reached, setReached] = useState(first);
   const [account, setAccount] = useState<"guest" | "register">(f.account === "register" ? "register" : "guest");
-  const [shipDifferent, setShipDifferent] = useState(f.shipDifferent === "1");
   const [zone, setZone] = useState(f.zone && zones.some((x) => x.id === f.zone) ? f.zone : zones[0]?.id ?? "");
   const [pay, setPay] = useState<string>("ipay");
   const [snap, setSnap] = useState<Record<string, string>>({});
@@ -121,8 +120,8 @@ export function CheckoutForm({
   // A server error sends the shopper back to the step it belongs to.
   useEffect(() => {
     if (state.error) {
-      setStep(state.step ?? 6);
-      setReached(6);
+      setStep(state.step ?? 5);
+      setReached(5);
       requestAnimationFrame(() => top.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     }
   }, [state]);
@@ -162,7 +161,6 @@ export function CheckoutForm({
   const bill = (k: string) => snap[k] ?? "";
   const billName = `${bill("firstName")} ${bill("lastName")}`.trim();
   const billAddr = [bill("address1"), bill("address2"), bill("city"), bill("county")].filter(Boolean).join(", ");
-  const shipAddr = shipDifferent ? [`${bill("shipFirstName")} ${bill("shipLastName")}`.trim(), bill("shipAddress1"), bill("shipAddress2"), bill("shipCity"), bill("shipCounty")].filter(Boolean).join(", ") : billAddr;
   const payLabel = noPayment ? "Pay later (we'll call you)" : PAY.find((p) => p.id === pay)?.label ?? "Pay later";
   const v = (k: string, d?: string) => f[k] ?? d;
 
@@ -173,11 +171,11 @@ export function CheckoutForm({
         {/* Step 1 sits outside the order form because it holds its own login form. */}
         <Step n={1} title="Checkout Options" current={step === 1} done={done(1) || !!signedIn} onEdit={signedIn ? undefined : () => edit(1)}
           summary={signedIn ? <>Signed in as <b className="text-ink">{signedIn.name}</b> ({signedIn.email})</> : account === "guest" ? "Guest Checkout" : "Register Account"}>
-          <div className="grid gap-8 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
             <div>
               <h6 className="text-base font-semibold text-ink">New Customer</h6>
               <p className="mb-4 text-sm text-muted">Checkout Options:</p>
-              <div className="grid gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <label className={option}><Choice name="account" value="register" form="checkout-form" checked={account === "register"} onChange={() => setAccount("register")} /> Register Account</label>
                 <label className={option}><Choice name="account" value="guest" form="checkout-form" checked={account === "guest"} onChange={() => setAccount("guest")} /> Guest Checkout</label>
               </div>
@@ -192,10 +190,10 @@ export function CheckoutForm({
           {signedIn && <input type="hidden" name="account" value="member" />}
 
           <div data-step="2">
-            <Step n={2} title={account === "register" && !signedIn ? "Account & Billing Details" : "Billing Details"} current={step === 2} done={done(2)} onEdit={() => edit(2)}
+            <Step n={2} title={account === "register" && !signedIn ? "Account & Your Details" : "Your Details"} current={step === 2} done={done(2)} onEdit={() => edit(2)}
               summary={<>{billName}{bill("phone") && ` · ${bill("phone")}`}{bill("email") && ` · ${bill("email")}`}<br />{billAddr}</>}>
               <h6 className="mb-4 text-base font-semibold text-ink">Your Personal Details</h6>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="First Name" name="firstName" required autoComplete="given-name" maxLength={60} defaultValue={v("firstName", defaults.firstName)} />
                 <Field label="Last Name" name="lastName" required autoComplete="family-name" maxLength={60} defaultValue={v("lastName", defaults.lastName)} />
                 <Field label="E-Mail" name="email" type="email" required autoComplete="email" defaultValue={v("email", defaults.email)} readOnly={!!signedIn} />
@@ -204,62 +202,32 @@ export function CheckoutForm({
               {account === "register" && !signedIn && (
                 <>
                   <h6 className="mb-4 mt-6 text-base font-semibold text-ink">Your Password</h6>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Password (8+ characters)" name="password" type="password" required minLength={8} autoComplete="new-password" />
                     <Field label="Password Confirm" name="confirm" type="password" required minLength={8} autoComplete="new-password" />
                   </div>
                 </>
               )}
-              <h6 className="mb-4 mt-6 text-base font-semibold text-ink">Your Address</h6>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Company (optional)" name="company" autoComplete="organization" maxLength={80} defaultValue={v("company")} className="sm:col-span-2" />
-                <Field label="Address 1" name="address1" required autoComplete="address-line1" maxLength={200} defaultValue={v("address1", defaults.address1)} />
-                <Field label="Address 2 (optional)" name="address2" autoComplete="address-line2" maxLength={120} defaultValue={v("address2", defaults.address2)} />
-                <Field label="City / Town" name="city" required autoComplete="address-level2" maxLength={80} defaultValue={v("city", defaults.city)} />
-                <Field label="Post Code (optional)" name="postcode" autoComplete="postal-code" maxLength={10} defaultValue={v("postcode")} />
+              <h6 className="mb-4 mt-6 text-base font-semibold text-ink">Your Location</h6>
+              <div className="grid grid-cols-1 gap-4">
                 <FieldSelect label="County" name="county" required defaultValue={v("county", defaults.county ?? "Nairobi")}>
                   {COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </FieldSelect>
-                <Field label="Country" name="country" value="Kenya" readOnly tabIndex={-1} />
+                <Field label="Location (area, street, building)" name="address1" required autoComplete="street-address" maxLength={200} defaultValue={v("address1", [defaults.address1, defaults.city].filter(Boolean).join(", ") || undefined)} />
               </div>
               {nextBtn(2)}
             </Step>
           </div>
 
           <div data-step="3">
-            <Step n={3} title="Delivery Details" current={step === 3} done={done(3)} onEdit={() => edit(3)} summary={shipDifferent ? shipAddr : "Same as billing address"}>
-              <label className={option}>
-                <Choice type="checkbox" checked={!shipDifferent} onChange={(e) => setShipDifferent(!e.target.checked)} />
-                My delivery and billing addresses are the same.
-              </label>
-              <input type="hidden" name="shipDifferent" value={shipDifferent ? "1" : "0"} />
-              {shipDifferent && (
-                <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                  <Field label="First Name" name="shipFirstName" required maxLength={60} defaultValue={v("shipFirstName")} />
-                  <Field label="Last Name" name="shipLastName" required maxLength={60} defaultValue={v("shipLastName")} />
-                  <Field label="Company (optional)" name="shipCompany" maxLength={80} defaultValue={v("shipCompany")} className="sm:col-span-2" />
-                  <Field label="Address 1" name="shipAddress1" required maxLength={200} defaultValue={v("shipAddress1")} />
-                  <Field label="Address 2 (optional)" name="shipAddress2" maxLength={120} defaultValue={v("shipAddress2")} />
-                  <Field label="City / Town" name="shipCity" required maxLength={80} defaultValue={v("shipCity")} />
-                  <Field label="Post Code (optional)" name="shipPostcode" maxLength={10} defaultValue={v("shipPostcode")} />
-                  <FieldSelect label="County" name="shipCounty" required defaultValue={v("shipCounty", "Nairobi")}>
-                    {COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </FieldSelect>
-                </div>
-              )}
-              {nextBtn(3)}
-            </Step>
-          </div>
-
-          <div data-step="4">
-            <Step n={4} title="Delivery Method" current={step === 4} done={done(4)} onEdit={() => edit(4)} summary={`${z.title} · ${fee === 0 ? (z.fee === 0 ? kes(0) : "Free") : kes(fee)}`}>
+            <Step n={3} title="Delivery Method" current={step === 3} done={done(3)} onEdit={() => edit(3)} summary={`${z.title} · ${fee === 0 ? (z.fee === 0 ? kes(0) : "Free") : kes(fee)}`}>
               <p className="mb-4 text-sm text-muted">Please select the preferred shipping method to use on this order.</p>
               {zones.length === 0 && <p className="rounded-xl bg-accent-soft p-3 text-sm">Delivery isn&apos;t available online right now. Please call us to complete your order.</p>}
-              <div className="grid gap-5">
+              <div className="grid grid-cols-1 gap-5">
                 {groups.map((g) => (
                   <div key={g.name}>
                     <p className="mb-2 font-semibold text-ink">{g.name}</p>
-                    <div className="grid gap-3">
+                    <div className="grid grid-cols-1 gap-3">
                       {g.items.map((x) => (
                         <label key={x.id} className={option}>
                           <Choice name="zone" value={x.id} required checked={zone === x.id} onChange={() => setZone(x.id)} />
@@ -272,12 +240,12 @@ export function CheckoutForm({
               </div>
               <p className="mb-3 mt-6 font-semibold text-ink">Add Comments About Your Order</p>
               <FieldArea label="Comments (optional)" name="notes" rows={3} maxLength={500} defaultValue={v("notes")} />
-              {nextBtn(4)}
+              {nextBtn(3)}
             </Step>
           </div>
 
-          <div data-step="5">
-            <Step n={5} title="Payment Method" current={step === 5} done={done(5)} onEdit={() => edit(5)} summary={`${payLabel}${hasRx ? " · prescription attached" : ""}`}>
+          <div data-step="4">
+            <Step n={4} title="Payment Method" current={step === 4} done={done(4)} onEdit={() => edit(4)} summary={`${payLabel}${hasRx ? " · prescription attached" : ""}`}>
               {noPayment && <p className="mb-4 rounded-xl bg-accent-soft p-3 text-sm">Online payment is temporarily unavailable. You can still place your order and we&apos;ll call you to arrange payment.</p>}
               {!noPayment && <p className="mb-4 text-sm text-muted">Please select the preferred payment method to use on this order.</p>}
               {hasRx && <p className="mb-4 rounded-xl bg-accent-soft p-3 text-sm">You&apos;ll pay after our pharmacist approves your prescription.</p>}
@@ -306,12 +274,12 @@ export function CheckoutForm({
                 <Choice type="checkbox" name="agree" value="1" required defaultChecked={f.agree === "1"} />
                 <span>I have read and agree to the <Link href="/terms" target="_blank" className="font-semibold text-brand-600 underline">Terms &amp; Conditions</Link></span>
               </label>
-              {nextBtn(5)}
+              {nextBtn(4)}
             </Step>
           </div>
 
-          <div data-step="6">
-            <Step n={6} title="Confirm Order" current={step === 6} done={false}>
+          <div data-step="5">
+            <Step n={5} title="Confirm Order" current={step === 5} done={false}>
               <div className="overflow-x-auto rounded-xl border border-line">
                 <table className="w-full min-w-[480px] text-left text-sm">
                   <thead className="bg-well"><tr className="h-11"><th className="pl-4 font-semibold">Product Name</th><th className="px-3 text-center font-semibold">Quantity</th><th className="px-3 text-right font-semibold">Unit Price</th></tr></thead>
@@ -332,9 +300,9 @@ export function CheckoutForm({
                   </tfoot>
                 </table>
               </div>
-              <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3">
+              <dl className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
                 <div><dt className="text-muted">Billing</dt><dd className="mt-1 text-ink">{billName}<br />{billAddr}</dd></div>
-                <div><dt className="text-muted">Delivery</dt><dd className="mt-1 text-ink">{z.needsAddress ? shipAddr : z.title}</dd></div>
+                <div><dt className="text-muted">Delivery</dt><dd className="mt-1 text-ink">{z.needsAddress ? billAddr : z.title}</dd></div>
                 <div><dt className="text-muted">Payment</dt><dd className="mt-1 text-ink">{payLabel}</dd></div>
               </dl>
               <div className="mt-6 flex flex-col items-end gap-2">
