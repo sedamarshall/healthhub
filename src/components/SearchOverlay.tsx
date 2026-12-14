@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { addToCart, loadCartSummary, updateCartItem, type CartLine, type CartSummary } from "@/app/actions/cart";
 import { CART_CHANGED, openCartDrawer } from "./CartDrawer";
 import type { SearchCard } from "@/app/api/search/route";
@@ -64,6 +64,16 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
     const unlock = lockScroll();
     return () => { clearTimeout(t); unlock(); };
   }, [open, initial]);
+
+  // Any page change closes the window, including ones started elsewhere (e.g. "Proceed to Checkout" in
+  // the cart drawer opened from the cart bar), which would otherwise leave it covering the new page.
+  const pathname = usePathname();
+  const openedOn = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open) { openedOn.current = null; return; }
+    if (openedOn.current === null) openedOn.current = pathname;
+    else if (openedOn.current !== pathname) { openedOn.current = null; onClose(); }
+  }, [open, pathname, onClose]);
 
   // The cart (bar at the bottom, steppers on cards): loaded on opening and whenever it changes.
   const refreshCart = useCallback(() => { loadCartSummary().then(setCart).catch(() => {}); }, []);

@@ -31,8 +31,9 @@ export function BottomNav({ signedIn, phone, whatsapp }: { signedIn: boolean; ph
         const inner = rx ? (
           <>
             {/* The pharmacy's signature action: a raised round button in the middle of the bar. */}
-            <span className="-mt-6 mb-0.5 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-[0_8px_18px_rgba(161,15,228,0.38)] ring-4 ring-white transition-transform group-active:scale-95">
-              <HugeiconsIcon icon={i.icon} size={26} strokeWidth={1.8} />
+            {/* 42px (3/4 of the old 56px). The -12px lift keeps its label on the same line as the other four. */}
+            <span className="-mt-3 mb-0.5 flex size-[42px] items-center justify-center rounded-full bg-brand-600 text-white shadow-[0_6px_14px_rgba(161,15,228,0.34)] ring-[3px] ring-white transition-transform group-active:scale-95">
+              <HugeiconsIcon icon={i.icon} size={20} strokeWidth={1.8} />
             </span>
             <span className="truncate">{i.label}</span>
           </>
