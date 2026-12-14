@@ -83,7 +83,7 @@ export default async function SettingsPage({ params, searchParams }: { params: P
 
       {tab === "shipping" && <ShippingTab edit={Number(edit) || 0} />}
 
-      {tab === "email" && <EmailTab storeEmail={s.email} preview={EMAIL_CATALOGUE.some((e) => e.key === preview) ? preview! : "placed"} />}
+      {tab === "email" && <EmailTab storeEmail={s.email} preview={EMAIL_CATALOGUE.some((e) => e.key === preview) ? preview! : "paid"} />}
 
       {tab === "seo" && (
         <ActionForm action={saveSettingsForm}>

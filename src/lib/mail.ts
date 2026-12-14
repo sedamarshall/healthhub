@@ -277,7 +277,6 @@ export async function sendMail(to: string, subject: string, title: string, bodyH
 
 /** Every email the shop sends, for Admin → Settings → Email (preview + test send). */
 export const EMAIL_CATALOGUE: { key: string; group: "Customer: orders" | "Customer: account" | "Store owner"; label: string; when: string }[] = [
-  { key: "placed", group: "Customer: orders", label: "Order received (awaiting payment)", when: "Customer places an order" },
   { key: "rx_pending", group: "Customer: orders", label: "Prescription under review", when: "Order with prescription medicine is placed" },
   { key: "rx_approved", group: "Customer: orders", label: "Prescription approved, pay now", when: "Pharmacist approves the prescription" },
   { key: "rx_rejected", group: "Customer: orders", label: "Prescription not approved", when: "Pharmacist rejects the prescription" },

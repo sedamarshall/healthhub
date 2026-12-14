@@ -15,13 +15,15 @@ export function later(run: () => Promise<unknown>) {
 
 /**
  * Order emails. The customer gets the email for `kind`; the store email also gets an alert for new
- * orders and for payments.
+ * orders and for payments. A new order without prescription items ("placed") emails the customer
+ * nothing: checkout sends them straight to iPay, and the "payment received" email confirms the
+ * order once they've paid.
  */
 export function notifyOrder(orderId: number, kind: OrderEmailKind, extra?: { note?: string; amount?: number }) {
   later(async () => {
     const o = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
     if (!o) return;
-    await sendOrderEmail(kind, o, extra);
+    if (kind !== "placed") await sendOrderEmail(kind, o, extra);
     if (kind === "placed" || kind === "rx_pending") await sendStaffEmail("new_order", o);
     if (kind === "paid") await sendStaffEmail("payment_received", o);
   });
