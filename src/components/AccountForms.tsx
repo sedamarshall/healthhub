@@ -54,10 +54,8 @@ export function AddressForm({ v, types }: { v: { county?: string | null; town?: 
         <FieldSelect label="County" name="county" defaultValue={v.county ?? "Nairobi"}>
           {COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </FieldSelect>
-        <Field label="Town / City" name="town" required defaultValue={v.town ?? ""} />
-        <Field label="Area / Estate" name="area" defaultValue={v.area ?? ""} />
-        <Field label="Street & building" name="street" required defaultValue={v.street ?? ""} />
-        <Field label="Apartment, suite, landmark (optional)" name="apartment" defaultValue={v.apartment ?? ""} className="sm:col-span-2" />
+        {/* One "Location" line, as at checkout. Older saved addresses (town, estate, street, apartment) are joined into it. */}
+        <Field label="Location (area, street, building)" name="street" required maxLength={200} defaultValue={[v.street, v.apartment, v.area, v.town].filter(Boolean).join(", ")} />
       </div>
       <div className="flex flex-wrap gap-x-8 gap-y-3">
         {types.map((t, i) => (

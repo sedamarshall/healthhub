@@ -185,7 +185,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
         email: d.email.toLowerCase(),
         phone,
         county: pickup ? "-" : to.county || "-",
-        town: pickup ? zone.title : [to.city, to.postcode].filter(Boolean).join(" ") || to.county || "-",
+        town: pickup ? zone.title : [to.city, to.postcode].filter(Boolean).join(" "),
         address: pickup ? zone.title : street,
         notes: d.notes || null,
         deliveryZone: zone.title,

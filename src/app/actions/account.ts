@@ -35,11 +35,11 @@ export async function saveAddress(_p: AccountState, f: FormData): Promise<Accoun
   const s = await getSession();
   if (!s) return { error: "Please sign in again" };
   const g = (k: string) => String(f.get(k) ?? "").trim().slice(0, 200) || null;
-  if (!g("town") || !g("street")) return { error: "Enter at least your town and street" };
+  if (!g("street")) return { error: "Enter your location" };
   const addressType = g("addressType");
   await prisma.user.update({
     where: { id: s.uid },
-    data: { county: g("county"), town: g("town"), area: g("area"), street: g("street"), apartment: g("apartment"), addressType: addressType && ADDRESS_TYPES.includes(addressType) ? addressType : null },
+    data: { county: g("county"), town: null, area: null, street: g("street"), apartment: null, addressType: addressType && ADDRESS_TYPES.includes(addressType) ? addressType : null },
   });
   revalidatePath("/account");
   return { ok: "Address saved. We'll use it at checkout." };
