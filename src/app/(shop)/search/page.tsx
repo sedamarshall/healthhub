@@ -5,7 +5,6 @@ import { canPurchase } from "@/lib/utils";
 import { allow, clientIp } from "@/lib/ratelimit";
 import { ProductGrid } from "@/components/ProductCard";
 import { Breadcrumbs, Pagination, SortBar } from "@/components/Listing";
-import { SearchBox } from "@/components/SearchBox";
 import { ShopSidebar, listingFilters } from "@/components/ShopSidebar";
 
 const PER_PAGE = 24;
@@ -55,7 +54,6 @@ export default async function SearchPage({ searchParams }: Props) {
         <div className="hidden lg:block"><ShopSidebar base="/search" params={params} /></div>
         <div className="min-w-0">
           <h1 className="section-title mb-4">{q ? <>Results for “{q}”</> : "Shop All Products"}</h1>
-          <div className="mb-6 max-w-xl md:hidden"><SearchBox initial={q} /></div>
           <SortBar base="/search" params={params} total={total} shown={products.length} />
           {products.length ? (
             <ProductGrid products={products} cols="md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" priorityCount={3} />

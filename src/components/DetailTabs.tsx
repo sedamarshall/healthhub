@@ -27,14 +27,14 @@ export function DetailTabs({ tabs, panels }: { tabs: string[]; panels: React.Rea
 
   return (
     <div ref={box} className="scroll-mt-24">
-      <ul className="scrollbar-none mb-6 flex gap-4 overflow-x-auto" role="tablist">
+      <ul className="mb-6 grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-well p-1 sm:inline-grid sm:gap-2" role="tablist">
         {tabs.map((t, i) => (
           <li key={t}>
             <button
               role="tab"
               aria-selected={active === i}
               onClick={() => setActive(i)}
-              className={`h-11 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors ${active === i ? "bg-[rgba(161,15,228,0.08)] text-brand-600" : "text-muted hover:text-ink"}`}
+              className={`h-10 w-full whitespace-nowrap rounded-full px-2 text-[13px] font-semibold transition-colors min-[380px]:text-sm sm:px-5 ${active === i ? "bg-white text-brand-700 shadow-[0_2px_8px_rgba(48,12,80,0.10)]" : "text-muted hover:text-ink"}`}
             >
               {t}
             </button>
@@ -43,8 +43,8 @@ export function DetailTabs({ tabs, panels }: { tabs: string[]; panels: React.Rea
       </ul>
       {panels.map((p, i) => (
         <div key={i} role="tabpanel" hidden={active !== i} id={tabs[i].toLowerCase().replace(/\s+/g, "-")} className="scroll-mt-24 rounded-3xl border border-line">
-          <h5 className="rounded-t-3xl bg-well px-6 py-4 font-heading text-xl font-bold text-ink">{tabs[i]}</h5>
-          <div className="p-6">{p}</div>
+          <h5 className="rounded-t-3xl bg-well px-4 py-3.5 font-heading text-lg font-bold text-ink sm:px-6 sm:py-4 sm:text-xl">{tabs[i]}</h5>
+          <div className="p-4 sm:p-6">{p}</div>
         </div>
       ))}
     </div>

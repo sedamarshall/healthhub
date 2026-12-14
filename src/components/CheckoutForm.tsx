@@ -326,7 +326,7 @@ export function CheckoutForm({
                   {l.image && <Image src={l.image} alt="" fill sizes="60px" className="object-contain p-1.5 mix-blend-multiply" />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-ink" title={l.name}>{l.name}</p>
+                  <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink" title={l.name}>{l.name}</p>
                   <p className="text-sm text-muted">{l.qty} x {l.rx ? "Prescription" : "Pack"}</p>
                 </div>
                 <div className="shrink-0 text-right">

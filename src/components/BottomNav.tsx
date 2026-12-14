@@ -24,17 +24,28 @@ export function BottomNav({ signedIn, phone, whatsapp }: { signedIn: boolean; ph
     { href: signedIn ? "/account" : "/login", label: signedIn ? "My Account" : "Log In", icon: UserCircleIcon, on: inAccount },
   ];
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-[#dfe3e8] bg-white pb-3 lg:hidden" aria-label="Quick links">
+    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 rounded-t-[28px] border-t border-[#efe9f3] bg-white px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-10px_30px_rgba(48,12,80,0.12)] lg:hidden" aria-label="Quick links">
       {items.map((i) => {
-        const cls = `flex flex-col items-center gap-y-1 border-t-2 px-1 pb-1 pt-2.5 text-[13px] min-[400px]:text-sm leading-[22px] transition-colors ${i.on ? "border-brand-600 text-brand-600" : "border-transparent text-ink"}`;
-        const inner = (
+        const rx = i.href === "/prescription";
+        const cls = `group flex min-w-0 flex-col items-center gap-0.5 text-[11px] font-medium leading-4 transition-colors min-[400px]:text-xs ${i.on || rx ? "text-brand-700" : "text-muted"} ${i.on ? "font-semibold" : ""}`;
+        const inner = rx ? (
           <>
-            <span className="inline-flex items-center justify-center"><HugeiconsIcon icon={i.icon} size={24} strokeWidth={1.5} /></span>
-            {i.label}
+            {/* The pharmacy's signature action: a raised round button in the middle of the bar. */}
+            <span className="-mt-6 mb-0.5 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-[0_8px_18px_rgba(161,15,228,0.38)] ring-4 ring-white transition-transform group-active:scale-95">
+              <HugeiconsIcon icon={i.icon} size={26} strokeWidth={1.8} />
+            </span>
+            <span className="truncate">{i.label}</span>
+          </>
+        ) : (
+          <>
+            <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${i.on ? "bg-brand-100 text-brand-700" : "text-ink group-active:bg-well"}`}>
+              <HugeiconsIcon icon={i.icon} size={22} strokeWidth={i.on ? 2 : 1.6} />
+            </span>
+            <span className="truncate">{i.label}</span>
           </>
         );
         // Prescription opens the same upload / call panel as the desktop header button.
-        if (i.href === "/prescription") return <RxPrompt key={i.label} phone={phone} whatsapp={whatsapp} className={cls}>{inner}</RxPrompt>;
+        if (rx) return <RxPrompt key={i.label} phone={phone} whatsapp={whatsapp} className={cls}>{inner}</RxPrompt>;
         return (
           <Link key={i.label} href={i.href} aria-current={i.on ? "page" : undefined} className={cls}>
             {inner}

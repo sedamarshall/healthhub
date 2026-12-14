@@ -133,14 +133,14 @@ export function CartButton({ count }: { count: number }) {
                 </div>
               ))}
             </div>
-            <div className="flex flex-col gap-y-4 border-t border-line p-6">
+            <div className="flex flex-col gap-y-4 border-t border-line px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:p-6">
               <div className="flex items-center justify-between">
-                <h5 className="font-heading text-xl font-bold text-ink">Subtotal</h5>
-                <h5 className="font-heading text-xl font-bold text-ink">{kes(data?.subtotal ?? 0)}</h5>
+                <h5 className="font-heading text-lg font-bold text-ink sm:text-xl">Subtotal</h5>
+                <h5 className="font-heading text-lg font-bold text-ink sm:text-xl">{kes(data?.subtotal ?? 0)}</h5>
               </div>
-              <div className="flex gap-x-4">
-                <Link href="/cart" onClick={close} className="flex h-12 flex-1 items-center justify-center rounded-[80px] border border-line text-base font-semibold text-ink transition hover:border-ink hover:bg-well">View Cart</Link>
-                <Link href="/checkout" onClick={close} aria-disabled={!data?.items.length} className={`flex h-12 flex-1 items-center justify-center rounded-[80px] bg-brand-600 text-base font-semibold text-white shadow-[0_8px_16px_rgba(161,15,228,0.24)] transition hover:bg-brand-700 ${data?.items.length ? "" : "pointer-events-none opacity-50"}`}>Proceed to Checkout</Link>
+              <div className="flex gap-x-3 sm:gap-x-4">
+                <Link href="/cart" onClick={close} className="flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-[80px] border border-line px-3 text-[15px] font-semibold text-ink sm:text-base transition hover:border-ink hover:bg-well">View Cart</Link>
+                <Link href="/checkout" onClick={close} aria-disabled={!data?.items.length} className={`flex h-12 flex-[1.4] items-center justify-center whitespace-nowrap rounded-[80px] bg-brand-600 px-3 text-[15px] font-semibold text-white sm:text-base shadow-[0_8px_16px_rgba(161,15,228,0.24)] transition hover:bg-brand-700 ${data?.items.length ? "" : "pointer-events-none opacity-50"}`}><span className="sm:hidden">Checkout</span><span className="hidden sm:inline">Proceed to Checkout</span></Link>
               </div>
             </div>
           </div>

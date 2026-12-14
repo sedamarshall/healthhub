@@ -124,7 +124,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
                     {i.product?.images[0] && <Image src={i.product.images[0].url} alt="" fill sizes="56px" className="object-contain p-1 mix-blend-multiply" />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    {i.product ? <Link href={`/p/${i.product.slug}`} className="line-clamp-1 text-sm font-semibold hover:text-brand-600">{i.name}</Link> : <p className="line-clamp-1 text-sm font-semibold">{i.name}</p>}
+                    {i.product ? <Link href={`/p/${i.product.slug}`} className="line-clamp-2 text-sm font-semibold leading-snug hover:text-brand-600">{i.name}</Link> : <p className="line-clamp-2 text-sm font-semibold leading-snug">{i.name}</p>}
                     <p className="text-sm text-muted">{i.qty} x {i.rxClass === "pom" ? "Rx · " : ""}{kes(i.price)}</p>
                   </div>
                   <span className="text-sm font-semibold text-brand-600">{kes(i.price * i.qty)}</span>

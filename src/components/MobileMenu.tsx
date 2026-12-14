@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { lockScroll } from "@/lib/scroll-lock";
 import Link from "next/link";
 import { CategoryIcon } from "./CategoryIcon";
 import { CloseIcon, MenuIcon, ChevronDown } from "./Icons";
@@ -9,15 +11,17 @@ type Cat = { id: number; name: string; slug: string; children: { id: number; nam
 
 export function MobileMenu({ categories }: { categories: Cat[] }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => (open ? lockScroll() : undefined), [open]);
   return (
     <>
       <button onClick={() => setOpen(true)} className="flex h-12 w-12 items-center justify-center rounded-full border border-line text-ink lg:hidden" aria-label="Open menu">
         <MenuIcon className="h-5 w-5" />
       </button>
-      {open && (
+      {/* Rendered into <body>: inside the sticky header it would sit under the phone's bottom bar. */}
+      {open && createPortal(
         <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Categories">
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <nav className="absolute inset-y-0 left-0 flex w-[85%] max-w-sm flex-col bg-white">
+          <nav className="absolute inset-y-0 left-0 flex w-[85%] max-w-sm flex-col bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <span className="font-bold">Shop by category</span>
               <button onClick={() => setOpen(false)} aria-label="Close menu" className="p-1">
@@ -61,7 +65,8 @@ export function MobileMenu({ categories }: { categories: Cat[] }) {
               </Link>
             </div>
           </nav>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

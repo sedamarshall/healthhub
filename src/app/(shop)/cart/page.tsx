@@ -64,7 +64,7 @@ export default async function CartPage() {
                           {i.product.images[0] && <Image src={i.product.images[0].url} alt={i.product.name} fill sizes="120px" className="object-contain p-3 mix-blend-multiply" />}
                         </Link>
                         <div className="flex min-w-0 max-w-[260px] flex-col gap-y-1">
-                          <Link href={`/p/${i.product.slug}`} className="truncate font-semibold text-ink hover:text-brand-600" title={i.product.name}>{i.product.name}</Link>
+                          <Link href={`/p/${i.product.slug}`} className="line-clamp-2 font-semibold text-ink hover:text-brand-600" title={i.product.name}>{i.product.name}</Link>
                           {i.product.rxClass === "pom" && <p className="text-sm text-muted">Prescription required</p>}
                           <p className="text-sm text-muted">{i.product.stockStatus === "special_order" ? "Ships in 2–3 days" : `Available: ${i.product.stockQty}`}</p>
                           <div className="flex items-center gap-1 text-sm text-muted"><Stars value={i.product.ratingAvg} /> ({i.product.ratingCount})</div>
@@ -90,34 +90,33 @@ export default async function CartPage() {
             </table>
           </div>
 
-          {/* Mobile: one card per item with label rows */}
-          <div className="space-y-4 md:hidden">
+          {/* Phones: one compact card per item (photo, name, price, quantity, remove). */}
+          <div className="space-y-3 md:hidden">
             {cart.items.map((i) => (
-              <div key={i.id} className="divide-y divide-line rounded-2xl border border-line text-[15px]">
-                <div className="flex justify-between gap-4 p-4">
-                  <span className="self-center text-muted">Product :</span>
-                  <div className="flex flex-col items-end text-right">
-                    <Link href={`/p/${i.product.slug}`} className="relative h-28 w-28 overflow-hidden rounded-xl bg-well">
-                      {i.product.images[0] && <Image src={i.product.images[0].url} alt={i.product.name} fill sizes="112px" className="object-contain p-2 mix-blend-multiply" />}
-                    </Link>
-                    <Link href={`/p/${i.product.slug}`} className="mt-3 font-heading font-semibold">{i.product.name}</Link>
-                    <p className="mt-1 text-sm text-muted">{i.product.stockStatus === "special_order" ? "Ships in 2–3 days" : `Available: ${i.product.stockQty}`}</p>
-                    <div className="mt-1 flex items-center gap-1 text-sm text-muted"><Stars value={i.product.ratingAvg} /> ({i.product.ratingCount})</div>
-                    {!canPurchase(i.product) && <p className="mt-1 text-sm font-semibold text-sale">No longer available</p>}
+              <div key={i.id} className="flex gap-3 rounded-2xl border border-line bg-white p-3">
+                <Link href={`/p/${i.product.slug}`} className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-[#f4f3f5] min-[360px]:size-24">
+                  {i.product.images[0] && <Image src={i.product.images[0].url} alt={i.product.name} fill sizes="96px" className="object-contain p-2 mix-blend-multiply" />}
+                </Link>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex items-start gap-2">
+                    <Link href={`/p/${i.product.slug}`} className="line-clamp-2 min-w-0 flex-1 text-[15px] font-semibold leading-snug text-ink">{i.product.name}</Link>
+                    <span className="-mr-1 -mt-0.5 flex shrink-0 items-center gap-2">
+                      <WishlistButton item={{ id: i.product.id, slug: i.product.slug, name: i.product.name, price: kes(i.unitPrice), image: i.product.images[0]?.url }} className="!h-auto !w-auto !border-0" />
+                      <RemoveItem itemId={i.id} />
+                    </span>
                   </div>
-                </div>
-                <div className="flex items-center justify-between p-4">
-                  <span className="text-muted">Price :</span>
-                  <span><b>{kes(i.unitPrice)}</b>{saleActive(i.product) && <span className="ml-2 text-faint line-through">{kes(i.product.price)}</span>}</span>
-                </div>
-                <div className="flex items-center justify-between p-4"><span className="text-muted">Quantity :</span><CartQty itemId={i.id} qty={i.qty} max={maxQty(i.product)} /></div>
-                <div className="flex items-center justify-between p-4"><span className="text-muted">Total Price :</span><b>{kes(i.lineTotal)}</b></div>
-                <div className="flex items-center justify-between p-4">
-                  <span className="text-muted">Action :</span>
-                  <span className="flex items-center gap-3">
-                    <WishlistButton item={{ id: i.product.id, slug: i.product.slug, name: i.product.name, price: kes(i.unitPrice), image: i.product.images[0]?.url }} className="!h-auto !w-auto !border-0" />
-                    <RemoveItem itemId={i.id} />
-                  </span>
+                  <p className="mt-0.5 text-[13px] text-muted">
+                    {i.product.rxClass === "pom" ? "Prescription required · " : ""}
+                    {i.product.stockStatus === "special_order" ? "Ships in 2–3 days" : "In stock"}
+                  </p>
+                  {!canPurchase(i.product) && <p className="text-[13px] font-semibold text-sale">No longer available, please remove</p>}
+                  <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-2">
+                    <div className="leading-tight">
+                      <p className="font-bold text-ink">{kes(i.lineTotal)}</p>
+                      {i.qty > 1 ? <p className="text-xs text-muted">{kes(i.unitPrice)} each</p> : saleActive(i.product) && <p className="text-xs text-faint line-through">{kes(i.product.price)}</p>}
+                    </div>
+                    <CartQty itemId={i.id} qty={i.qty} max={maxQty(i.product)} />
+                  </div>
                 </div>
               </div>
             ))}
@@ -125,7 +124,7 @@ export default async function CartPage() {
         </div>
 
         <aside className="col-span-12 h-fit xl:col-span-4 xl:sticky xl:top-5">
-          <div className="flex flex-col gap-y-6 rounded-2xl border border-line p-4 md:p-6">
+          <div className="flex flex-col gap-y-5 md:gap-y-6 md:rounded-2xl md:border md:border-line md:p-6">
             <div className="flex flex-col gap-y-6 rounded-2xl border border-line p-4 md:p-6">
               <h5 className="font-heading text-xl font-bold leading-[30px] text-ink">Order Summary</h5>
               <div>
