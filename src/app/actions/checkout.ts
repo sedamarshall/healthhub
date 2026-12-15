@@ -33,7 +33,7 @@ const schema = z.object({
   county: z.string().trim().min(1, "Choose your county").max(60),
   password: opt(200),
   confirm: opt(200),
-  zone: z.string().min(1, "Choose a delivery method"),
+  zone: z.string({ error: "Choose a delivery method" }).min(1, "Choose a delivery method"),
   notes: opt(500),
   payMethod: z.enum(["ipay"]).optional(),
   agree: z.string().optional(),
