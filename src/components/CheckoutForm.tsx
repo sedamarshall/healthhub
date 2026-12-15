@@ -1,5 +1,6 @@
 "use client";
 
+import { COUNTIES } from "@/lib/counties";
 import { keepFields } from "@/lib/keep-form";
 
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -13,9 +14,8 @@ import { kes } from "@/lib/utils";
 
 type Zone = { id: string; group: string; title: string; note: string; fee: number; needsAddress: boolean };
 type Line = { id: number; name: string; qty: number; unit: string; was?: string; image?: string; rx: boolean };
-type Defaults = { firstName?: string; lastName?: string; email?: string; phone?: string; county?: string; city?: string; address1?: string; address2?: string };
+type Defaults = { firstName?: string; lastName?: string; email?: string; phone?: string; county?: string; city?: string; address1?: string };
 
-const COUNTIES = ["Nairobi", "Mombasa", "Kisumu", "Nakuru", "Kiambu", "Machakos", "Kajiado", "Uasin Gishu", "Kakamega", "Kilifi", "Kwale", "Meru", "Nyeri", "Murang'a", "Kirinyaga", "Embu", "Kericho", "Bomet", "Kisii", "Nyamira", "Migori", "Homa Bay", "Siaya", "Busia", "Bungoma", "Trans Nzoia", "Nandi", "Elgeyo-Marakwet", "Baringo", "Laikipia", "Nyandarua", "Narok", "Kitui", "Makueni", "Taita-Taveta", "Lamu", "Tana River", "Garissa", "Wajir", "Mandera", "Marsabit", "Isiolo", "Samburu", "Turkana", "West Pokot", "Tharaka-Nithi", "Vihiga"];
 
 const PAY: { id: "ipay"; label: string; badge: React.ReactNode; text: string }[] = [
   {
@@ -160,7 +160,7 @@ export function CheckoutForm({
 
   const bill = (k: string) => snap[k] ?? "";
   const billName = `${bill("firstName")} ${bill("lastName")}`.trim();
-  const billAddr = [bill("address1"), bill("address2"), bill("city"), bill("county")].filter(Boolean).join(", ");
+  const billAddr = [bill("address1"), bill("county")].filter(Boolean).join(", ");
   const payLabel = noPayment ? "Pay later (we'll call you)" : PAY.find((p) => p.id === pay)?.label ?? "Pay later";
   const v = (k: string, d?: string) => f[k] ?? d;
 

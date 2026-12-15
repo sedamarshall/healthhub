@@ -21,7 +21,7 @@ import { notifyOrder, notifyWelcome } from "@/lib/notify";
 /** `step` tells the multi-step form which step to reopen for the error. */
 export type CheckoutState = { error?: string; step?: number; fields?: Record<string, string> };
 
-// Same information the old healthhub.ke (OpenCart) checkout collected.
+// Kenya has no postal addresses in practice: delivery needs only the county and a location line.
 const opt = (max: number) => z.string().trim().max(max).default("");
 const schema = z.object({
   account: z.enum(["guest", "register", "member"]).default("guest"),
@@ -29,23 +29,10 @@ const schema = z.object({
   lastName: z.string().trim().min(1, "Enter your last name").max(60),
   email: z.string().trim().email("Enter a valid email address"),
   phone: z.string().trim(),
-  company: opt(80),
   address1: z.string().trim().min(1, "Enter your location").max(200),
-  address2: opt(300),
-  city: opt(80),
-  postcode: opt(10),
   county: z.string().trim().min(1, "Choose your county").max(60),
   password: opt(200),
   confirm: opt(200),
-  shipDifferent: z.string().default("0"),
-  shipFirstName: opt(60),
-  shipLastName: opt(60),
-  shipCompany: opt(80),
-  shipAddress1: opt(200),
-  shipAddress2: opt(300),
-  shipCity: opt(80),
-  shipPostcode: opt(10),
-  shipCounty: opt(60),
   zone: z.string().min(1, "Choose a delivery method"),
   notes: opt(500),
   payMethod: z.enum(["ipay"]).optional(),
@@ -54,8 +41,7 @@ const schema = z.object({
 
 /** Which checkout step a field lives on (so an error reopens that step). */
 const STEP_OF: Record<string, number> = {
-  firstName: 2, lastName: 2, email: 2, phone: 2, company: 2, address1: 2, address2: 2, city: 2, postcode: 2, county: 2, password: 2, confirm: 2,
-  shipFirstName: 2, shipLastName: 2, shipCompany: 2, shipAddress1: 2, shipAddress2: 2, shipCity: 2, shipPostcode: 2, shipCounty: 2,
+  firstName: 2, lastName: 2, email: 2, phone: 2, address1: 2, county: 2, password: 2, confirm: 2,
   zone: 3, notes: 3, payMethod: 4, agree: 4,
 };
 
@@ -83,10 +69,6 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   const pickup = !zone.needsAddress;
   const phone = normalizeKenyanPhone(d.phone);
   if (!phone) return { error: "Enter a valid Safaricom/Airtel number, e.g. 0712 345 678", step: 2, fields };
-  const ship = d.shipDifferent === "1";
-  if (ship && !pickup && (!d.shipFirstName || !d.shipLastName || !d.shipAddress1 || !d.shipCounty)) {
-    return { error: "Complete the delivery location, or tick \"same as billing address\"", step: 2, fields };
-  }
   if (d.agree !== "1") return { error: "Please agree to the Terms & Conditions", step: 4, fields };
 
   let session = await getSession();
@@ -151,7 +133,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
         email: d.email.toLowerCase(),
         phone,
         passwordHash: await hashPassword(d.password),
-        county: d.county, town: d.city || null, street: d.address1, apartment: d.address2 || null,
+        county: d.county, street: d.address1,
       },
     });
     notifyWelcome(user);
@@ -164,11 +146,6 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   const afterDiscount = cart.subtotal - discount;
   const fee = shippingFee(zone);
   const accessToken = randomBytes(16).toString("hex");
-  // Delivery address: the billing address unless "deliver to a different address" was chosen.
-  const to = ship
-    ? { name: `${d.shipFirstName} ${d.shipLastName}`.trim(), company: d.shipCompany, a1: d.shipAddress1, a2: d.shipAddress2, city: d.shipCity, postcode: d.shipPostcode, county: d.shipCounty }
-    : { name: "", company: d.company, a1: d.address1, a2: d.address2, city: d.city, postcode: d.postcode, county: d.county };
-  const street = [to.name && `Deliver to: ${to.name}`, to.company, to.a1, to.a2].filter(Boolean).join(", ");
 
   let number = orderNumber();
   while (await prisma.order.findUnique({ where: { number } })) number = orderNumber();
@@ -184,9 +161,9 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
         name: `${d.firstName} ${d.lastName}`.trim(),
         email: d.email.toLowerCase(),
         phone,
-        county: pickup ? "-" : to.county || "-",
-        town: pickup ? zone.title : [to.city, to.postcode].filter(Boolean).join(" "),
-        address: pickup ? zone.title : street,
+        county: pickup ? "-" : d.county,
+        town: pickup ? zone.title : "",
+        address: pickup ? zone.title : d.address1,
         notes: d.notes || null,
         deliveryZone: zone.title,
         subtotal: cart.subtotal,
@@ -214,8 +191,8 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   }
   notifyOrder(created.id, cart.hasRx ? "rx_pending" : "placed");
   if (session && !wantsAccount) {
-    // remember the billing address for next time
-    await prisma.user.update({ where: { id: session.uid }, data: { county: d.county, town: d.city || null, street: d.address1, apartment: d.address2 || null } });
+    // remember the location for next time
+    await prisma.user.update({ where: { id: session.uid }, data: { county: d.county, town: null, street: d.address1, apartment: null } });
   }
   (await cookies()).delete(COUPON_COOKIE);
 

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
-import { addToCart, loadCartSummary, updateCartItem, type CartLine, type CartSummary } from "@/app/actions/cart";
+import { addToCart, updateCartItem, type CartLine } from "@/app/actions/cart";
+import { useCartSummary } from "@/lib/cart-store";
 import { CART_CHANGED, openCartDrawer } from "./CartDrawer";
 import type { SearchCard } from "@/app/api/search/route";
 import { CloseIcon, SearchIcon } from "./Icons";
@@ -50,7 +51,6 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
   const [recent, setRecent] = useState<string[]>([]);
   const [listening, setListening] = useState(false);
   const [active, setActive] = useState(-1);
-  const [cart, setCart] = useState<CartSummary | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const term = q.trim();
@@ -75,15 +75,9 @@ export function SearchOverlay({ open, initial = "", onClose }: { open: boolean; 
     else if (openedOn.current !== pathname) { openedOn.current = null; onClose(); }
   }, [open, pathname, onClose]);
 
-  // The cart (bar at the bottom, steppers on cards): loaded on opening and whenever it changes.
-  const refreshCart = useCallback(() => { loadCartSummary().then(setCart).catch(() => {}); }, []);
-  useEffect(() => {
-    if (!open) return;
-    refreshCart();
-    window.addEventListener(CART_CHANGED, refreshCart);
-    return () => window.removeEventListener(CART_CHANGED, refreshCart);
-  }, [open, refreshCart]);
-  const cartChanged = useCallback(() => { refreshCart(); router.refresh(); }, [refreshCart, router]);
+  // The cart (bar at the bottom, steppers on cards): the page's shared copy, refreshed on opening.
+  const cart = useCartSummary(open);
+  const cartChanged = useCallback(() => { window.dispatchEvent(new Event(CART_CHANGED)); router.refresh(); }, [router]);
 
   // The "before typing" content is loaded once.
   useEffect(() => {

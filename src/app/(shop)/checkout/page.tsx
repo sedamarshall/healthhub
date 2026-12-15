@@ -41,7 +41,7 @@ export default async function CheckoutPage() {
         hasRx={cart.hasRx}
         noPayment={!methods.ipay}
         payMethods={methods}
-        defaults={{ firstName: firstName || undefined, lastName: rest.join(" ") || undefined, email: user?.email, phone: user?.phone ? `0${user.phone.slice(3)}` : undefined, county: user?.county ?? undefined, city: user?.town ?? undefined, address1: user?.street ?? undefined, address2: user?.apartment ?? undefined }}
+        defaults={{ firstName: firstName || undefined, lastName: rest.join(" ") || undefined, email: user?.email, phone: user?.phone ? `0${user.phone.slice(3)}` : undefined, county: user?.county ?? undefined, city: user?.town ?? undefined, address1: user?.street ?? undefined }}
         signedIn={user ? { name: user.name, email: user.email } : null}
         couponSlot={<CouponForm applied={coupon?.ok ? coupon.code : undefined} />}
       />

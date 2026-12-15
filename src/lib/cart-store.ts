@@ -54,6 +54,13 @@ export function useReloadOnPage(path: string) {
   useEffect(() => { if (Date.now() - loadedAt > 2000) reloadCart(); }, [path]);
 }
 
+/** The whole cart (count, total, lines) for the search window; refreshed each time it opens. */
+export function useCartSummary(open: boolean): CartSummary | null {
+  const s = useSyncExternalStore(subscribe, () => state, () => null);
+  useEffect(() => { if (open) reloadCart(); }, [open]);
+  return s;
+}
+
 /** This product's cart line (null when it isn't in the cart, or before the cart has loaded). */
 export function useCartLine(productId: number): CartLine | null {
   const line = useSyncExternalStore(subscribe, () => state?.lines[productId] ?? null, () => null);

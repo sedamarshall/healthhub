@@ -1,12 +1,12 @@
 "use client";
 
+import { COUNTIES } from "@/lib/counties";
 import { keepFields } from "@/lib/keep-form";
 
 import { useActionState } from "react";
 import { changePassword, saveAddress, updateProfile, type AccountState } from "@/app/actions/account";
 import { Field, FieldSelect } from "./Field";
 
-const COUNTIES = ["Nairobi", "Mombasa", "Kisumu", "Nakuru", "Kiambu", "Machakos", "Kajiado", "Uasin Gishu", "Kakamega", "Kilifi", "Kwale", "Meru", "Nyeri", "Murang'a", "Kirinyaga", "Embu", "Kericho", "Bomet", "Kisii", "Nyamira", "Migori", "Homa Bay", "Siaya", "Busia", "Bungoma", "Trans Nzoia", "Nandi", "Elgeyo-Marakwet", "Baringo", "Laikipia", "Nyandarua", "Narok", "Kitui", "Makueni", "Taita-Taveta", "Lamu", "Tana River", "Garissa", "Wajir", "Mandera", "Marsabit", "Isiolo", "Samburu", "Turkana", "West Pokot", "Tharaka-Nithi", "Vihiga"];
 
 function Msg({ s }: { s: AccountState }) {
   if (s.error) return <p className="text-sm text-sale" role="alert">{s.error}</p>;
