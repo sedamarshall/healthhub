@@ -5,9 +5,10 @@ import { BottomNav } from "@/components/BottomNav";
 import { Reveal } from "@/components/Reveal";
 import { getSettings } from "@/lib/settings";
 import { getSession } from "@/lib/auth";
+import { getCartCount } from "@/lib/cart";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
-  const [s, session] = await Promise.all([getSettings(), getSession()]);
+  const [s, session, cartCount] = await Promise.all([getSettings(), getSession(), getCartCount()]);
 
   // Maintenance mode: customers see a notice; signed-in staff can still browse.
   const until = s.maintenanceUntil ? new Date(s.maintenanceUntil) : null;
@@ -32,7 +33,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <Header />
       <main className="min-h-[60vh]">{children}</main>
       <Footer />
-      <Suspense><BottomNav signedIn={!!session} phone={s.phone} whatsapp={s.whatsapp} /></Suspense>
+      <Suspense><BottomNav signedIn={!!session} cartCount={cartCount} phone={s.phone} whatsapp={s.whatsapp} /></Suspense>
     </>
   );
 }

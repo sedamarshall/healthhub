@@ -6,6 +6,7 @@ import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AddCircleIcon, ArrowRight02Icon, Cancel01Icon, Delete02Icon, RemoveCircleIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { applyCoupon, clearCart, updateCartItem } from "@/app/actions/cart";
+import { CART_CHANGED } from "@/lib/cart-store";
 import { confirmDialog } from "./ConfirmDialog";
 
 export function CartQty({ itemId, qty, max }: { itemId: number; qty: number; max: number }) {
@@ -14,6 +15,7 @@ export function CartQty({ itemId, qty, max }: { itemId: number; qty: number; max
   const set = (n: number) =>
     start(async () => {
       await updateCartItem(itemId, n);
+      window.dispatchEvent(new Event(CART_CHANGED));
       router.refresh();
     });
   return (
@@ -36,7 +38,8 @@ export function RemoveItem({ itemId }: { itemId: number }) {
       onClick={() =>
         start(async () => {
           await updateCartItem(itemId, 0);
-          router.refresh();
+          window.dispatchEvent(new Event(CART_CHANGED));
+      router.refresh();
         })
       }
       className="text-ink hover:text-sale disabled:opacity-40"
@@ -58,7 +61,8 @@ export function RemoveAll() {
         if (!ok) return;
         start(async () => {
           await clearCart();
-          router.refresh();
+          window.dispatchEvent(new Event(CART_CHANGED));
+      router.refresh();
         });
       }}
       className="flex items-center gap-1.5 text-base font-semibold text-[#ff4842] transition hover:opacity-80 disabled:opacity-50"
@@ -78,6 +82,7 @@ export function CouponForm({ applied }: { applied?: string }) {
     start(async () => {
       const r = await applyCoupon(value);
       setMsg({ ok: r.ok, text: r.message });
+      window.dispatchEvent(new Event(CART_CHANGED));
       router.refresh();
     });
   return (

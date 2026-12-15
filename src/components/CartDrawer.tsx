@@ -17,10 +17,12 @@ type Data = { items: DrawerItem[]; subtotal: number; count: number; similar: Dra
 /** Fire this anywhere (e.g. after "Add to Cart") to open the header cart drawer. */
 export const openCartDrawer = () => window.dispatchEvent(new Event("hh:cart-open"));
 /** Fired after the drawer changes the cart, so other views (the search window) can update. */
-export const CART_CHANGED = "hh:cart-changed";
+export { CART_CHANGED } from "@/lib/cart-store";
+import { CART_CHANGED, useCartCount } from "@/lib/cart-store";
 
 /** Header cart button + the reference two-column cart drawer (similar products | cart products). */
-export function CartButton({ count }: { count: number }) {
+export function CartButton({ count: serverCount }: { count: number }) {
+  const count = useCartCount(serverCount); // changes the moment a card stepper is tapped
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [busy, start] = useTransition();

@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { addToCart } from "@/app/actions/cart";
+import { addToCart, updateCartItem } from "@/app/actions/cart";
+import { CART_CHANGED, setLineLocally, useCartLine } from "@/lib/cart-store";
 import { CartHi } from "./Hi";
 import { openCartDrawer } from "./CartDrawer";
 
@@ -35,6 +36,10 @@ export function AddToCartButton({
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
+  // Product cards: once the product is in the cart, the Add button becomes a "− 1 +" stepper.
+  const stepper = !buyNow && !withQty;
+  const line = useCartLine(stepper ? productId : -1);
+  const [stepping, startStep] = useTransition();
 
   const add = (thenCheckout = false) =>
     start(async () => {
@@ -43,6 +48,8 @@ export function AddToCartButton({
         router.push("/checkout");
         return;
       }
+      window.dispatchEvent(new Event(CART_CHANGED));
+      if (stepper && r.ok) { router.refresh(); return; } // the stepper appearing is the confirmation
       setMsg({ ok: r.ok, text: r.message });
       router.refresh();
       setTimeout(() => setMsg(null), 2500);
@@ -88,6 +95,32 @@ export function AddToCartButton({
             {msg.text} {msg.ok && <button type="button" onClick={openCartDrawer} className="ml-1 font-semibold underline">View cart</button>}
           </p>
         )}
+      </div>
+    );
+  }
+
+  if (stepper && line && !disabled) {
+    const change = (n: number) => {
+      setLineLocally(productId, n > 0 ? { ...line, qty: n } : null);
+      startStep(async () => {
+        await updateCartItem(line.itemId, n).catch(() => {});
+        window.dispatchEvent(new Event(CART_CHANGED));
+        router.refresh();
+      });
+    };
+    const h = compact ? "h-9" : compactMobile ? "h-9 sm:h-11" : "h-11";
+    const b = `flex ${h} w-10 shrink-0 items-center justify-center rounded-full text-brand-700 transition-colors hover:bg-brand-100 disabled:opacity-40 sm:w-11`;
+    return (
+      <div className={`relative ${className}`}>
+        <div className={`flex ${h} items-center justify-between rounded-full bg-brand-50 ring-1 ring-inset ring-brand-200 ${stepping ? "opacity-80" : ""}`}>
+          <button type="button" onClick={() => change(line.qty - 1)} className={b} aria-label={line.qty > 1 ? "Decrease quantity" : "Remove from cart"}>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg>
+          </button>
+          <span className="min-w-0 truncate text-center text-[15px] font-semibold text-ink" aria-live="polite" aria-label={`${line.qty} in cart`}>{line.qty}</span>
+          <button type="button" onClick={() => change(line.qty + 1)} disabled={line.qty >= line.max} className={b} aria-label="Increase quantity">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+          </button>
+        </div>
       </div>
     );
   }

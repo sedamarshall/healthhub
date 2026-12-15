@@ -1,27 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { RxPrompt } from "./RxPrompt";
-import { FavouriteIcon, Home01Icon, PackageMovingIcon, PrescriptionIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
+import { openCartDrawer } from "./CartDrawer";
+import { useCartCount, useReloadOnPage } from "@/lib/cart-store";
+import { GridViewIcon, Home01Icon, PrescriptionIcon, ShoppingCart01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
 
 /**
- * Mobile bottom bar, same icons as the reference storefront (Hugeicons stroke: home-01,
- * package-moving, prescription, favourite, user-circle). "Prescription" opens the upload page. "My Order" goes to your orders (or Track Order when
- * you're not signed in); "My Account" goes to your account dashboard (or Log in).
+ * Mobile bottom bar: Home · Categories · Prescription (raised, in the middle) · Profile (or Log In) · Cart.
+ * "Prescription" opens the upload / call panel; "Cart" opens the cart drawer and shows the item count.
  */
-export function BottomNav({ signedIn, phone, whatsapp }: { signedIn: boolean; phone: string; whatsapp?: string }) {
+export function BottomNav({ signedIn, cartCount: serverCount, phone, whatsapp }: { signedIn: boolean; cartCount: number; phone: string; whatsapp?: string }) {
   const path = usePathname();
-  const tab = useSearchParams().get("tab");
-  const inOrders = (path === "/account" && tab === "orders") || path.startsWith("/order") || path === "/track-order";
-  const inAccount = (path === "/account" && tab !== "orders" && tab !== "wishlist") || ["/login", "/register", "/forgot-password", "/reset-password"].includes(path);
+  useReloadOnPage(path);
+  const cartCount = useCartCount(serverCount);
+  const inAccount = path === "/account" || path === "/wishlist" || path.startsWith("/order") || path === "/track-order" || ["/login", "/register", "/forgot-password", "/reset-password"].includes(path);
   const items: { href: string; label: string; icon: IconSvgElement; on: boolean }[] = [
     { href: "/", label: "Home", icon: Home01Icon, on: path === "/" },
-    { href: signedIn ? "/account?tab=orders" : "/track-order", label: "My Order", icon: PackageMovingIcon, on: inOrders },
+    { href: "/categories", label: "Categories", icon: GridViewIcon, on: path.startsWith("/categories") || path.startsWith("/c/") },
     { href: "/prescription", label: "Prescription", icon: PrescriptionIcon, on: path === "/prescription" },
-    { href: "/wishlist", label: "Wishlist", icon: FavouriteIcon, on: path === "/wishlist" || (path === "/account" && tab === "wishlist") },
-    { href: signedIn ? "/account" : "/login", label: signedIn ? "My Account" : "Log In", icon: UserCircleIcon, on: inAccount },
+    { href: signedIn ? "/account" : "/login", label: signedIn ? "Profile" : "Log In", icon: UserCircleIcon, on: inAccount },
+    { href: "/cart", label: "Cart", icon: ShoppingCart01Icon, on: path === "/cart" },
   ];
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 rounded-t-[28px] border-t border-[#efe9f3] bg-white px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-10px_30px_rgba(48,12,80,0.12)] lg:hidden" aria-label="Quick links">
@@ -45,6 +46,17 @@ export function BottomNav({ signedIn, phone, whatsapp }: { signedIn: boolean; ph
             <span className="truncate">{i.label}</span>
           </>
         );
+        if (i.href === "/cart") {
+          return (
+            <button key={i.label} type="button" onClick={openCartDrawer} aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`} className={cls}>
+              <span className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-colors ${i.on ? "bg-brand-100 text-brand-700" : "text-ink group-active:bg-well"}`}>
+                <HugeiconsIcon icon={i.icon} size={22} strokeWidth={i.on ? 2 : 1.6} />
+                {cartCount > 0 && <span className="absolute right-2 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-sale px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">{cartCount > 99 ? "99+" : cartCount}</span>}
+              </span>
+              <span className="truncate">{i.label}</span>
+            </button>
+          );
+        }
         // Prescription opens the same upload / call panel as the desktop header button.
         if (rx) return <RxPrompt key={i.label} phone={phone} whatsapp={whatsapp} className={cls}>{inner}</RxPrompt>;
         return (
