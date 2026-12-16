@@ -7,6 +7,7 @@ import { siteUrl } from "@/lib/config";
  *   /index.php?route=product/product&product_id=123  → /p/<slug>
  *   /index.php?route=product/category&path=1_3       → /c/<slug>
  *   /index.php?route=product/search&search=panadol   → /search?q=panadol
+ *   /index.php?route=information/contact             → /contact (and the other pages below)
  *   anything else                                    → /
  */
 export async function GET(req: NextRequest) {
@@ -51,5 +52,14 @@ export async function GET(req: NextRequest) {
 
   if (route.startsWith("account/")) return go("/account");
   if (route === "checkout/cart") return go("/cart");
+  if (route === "checkout/checkout") return go("/checkout");
+  if (route === "information/contact") return go("/contact");
+  if (route === "information/sitemap") return go("/categories");
+  if (route === "product/special") return go("/search?sort=popular");
+  if (route === "information/information") {
+    // OpenCart's standard information pages: 3 Privacy, 4 About, 5 Terms, 6 Delivery
+    const page: Record<string, string> = { "3": "/privacy-policy", "4": "/about-us", "5": "/terms", "6": "/faq" };
+    return go(page[sp.get("information_id") ?? ""] ?? "/");
+  }
   return go("/");
 }
