@@ -6,6 +6,8 @@ import { Reveal } from "@/components/Reveal";
 import { getSettings } from "@/lib/settings";
 import { getSession } from "@/lib/auth";
 import { getCartCount } from "@/lib/cart";
+import { indexingAllowed } from "@/lib/seo";
+import { Analytics } from "@/components/Analytics";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const [s, session, cartCount] = await Promise.all([getSettings(), getSession(), getCartCount()]);
@@ -34,6 +36,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <main className="min-h-[60vh]">{children}</main>
       <Footer />
       <Suspense><BottomNav signedIn={!!session} cartCount={cartCount} phone={s.phone} whatsapp={s.whatsapp} /></Suspense>
+      {/* Only the live shop is counted, so test copies don't mix into the client's figures. */}
+      {indexingAllowed() && <Analytics id={s.gaMeasurementId} />}
     </>
   );
 }

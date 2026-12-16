@@ -2,19 +2,21 @@ import type { NextConfig } from "next";
 
 /**
  * Content-Security-Policy: where the browser may load scripts, frames, etc. from, and where forms may post.
- * - Scripts only from this site (+ Cloudflare Turnstile). 'unsafe-inline' is needed for Next.js' inline
+ * - Scripts only from this site (+ Cloudflare Turnstile and Google Analytics). 'unsafe-inline' is needed for Next.js' inline
  *   page-data scripts and the dark-mode boot script; everything else (frames, plugins, <base>, other sites
  *   embedding us) is locked down.
+ * - connect-src allows Google Analytics' collection endpoints. Google Ads scripts (remarketing linked to
+ *   the client's Google tag) stay blocked on purpose.
  * - form-action allows iPay's hosted payment page.
  * - Dev mode needs 'unsafe-eval' for hot reload.
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
+  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://challenges.cloudflare.com",
+  "connect-src 'self' https://challenges.cloudflare.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net",
   "frame-src 'self' https://challenges.cloudflare.com",
   "frame-ancestors 'self'",
   "form-action 'self' https://payments.ipayafrica.com",

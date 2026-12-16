@@ -16,6 +16,7 @@ export const SETTING_DEFAULTS = {
   seoTitle: "Health Hub Chemist | Online Pharmacy & Health Shop",
   seoDescription: "Genuine medicines, vitamins, baby care, skin care and health products delivered across Kenya. Pay with M-Pesa, Airtel Money or card.",
   googleVerification: "",
+  gaMeasurementId: "G-KT12P8YTZP", // Google Analytics 4 (client's property); empty switches tracking off
   ipayEnabled: "1",
   maintenance: "0",
   maintenanceMessage: "We're updating our store and will be back shortly. For urgent orders call us.",

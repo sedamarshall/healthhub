@@ -87,12 +87,13 @@ export default async function SettingsPage({ params, searchParams }: { params: P
 
       {tab === "seo" && (
         <ActionForm action={saveSettingsForm}>
-          <Keys keys={["seoTitle", "seoDescription", "googleVerification"]} />
+          <Keys keys={["seoTitle", "seoDescription", "googleVerification", "gaMeasurementId"]} />
           <Section title="SEO Settings">
             <div className="grid gap-5">
               <FInput label="Home page title" name="seoTitle" defaultValue={s.seoTitle} maxLength={70} required />
               <FTextarea label="Home page meta description" name="seoDescription" rows={3} defaultValue={s.seoDescription} maxLength={160} required />
               <FInput label="Google Search Console verification code" name="googleVerification" defaultValue={s.googleVerification} />
+              <FInput label="Google Analytics measurement ID (G-…), empty to switch off" name="gaMeasurementId" defaultValue={s.gaMeasurementId} placeholder="G-XXXXXXXXXX" pattern="G-[A-Z0-9]{4,20}" />
             </div>
             <p className="mt-4 text-xs text-[#919eab]">Sitemap: {STORE.appUrl}/sitemap.xml. Submit it in Google Search Console after launch.</p>
           </Section>
