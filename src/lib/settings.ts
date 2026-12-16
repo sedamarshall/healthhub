@@ -25,18 +25,20 @@ export const SETTING_DEFAULTS = {
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
 export type Settings = Record<SettingKey, string>;
 
-export const getSettings = cache(
-  unstable_cache(
-    async (): Promise<Settings> => {
-      const rows = await prisma.setting.findMany();
-      const out = { ...SETTING_DEFAULTS } as Settings;
-      for (const r of rows) if (r.key in out) out[r.key as SettingKey] = r.value;
-      return out;
-    },
-    ["settings"],
-    { tags: ["settings"], revalidate: 3600 },
-  ),
+// Only the saved rows are cached; defaults are added on every read. The cache survives deploys, so a
+// setting added in a new release would otherwise be missing until the cache expired.
+const savedSettings = unstable_cache(
+  async (): Promise<Partial<Settings>> => {
+    const rows = await prisma.setting.findMany();
+    const out: Partial<Settings> = {};
+    for (const r of rows) if (r.key in SETTING_DEFAULTS) out[r.key as SettingKey] = r.value;
+    return out;
+  },
+  ["settings-saved"],
+  { tags: ["settings"], revalidate: 3600 },
 );
+
+export const getSettings = cache(async (): Promise<Settings> => ({ ...SETTING_DEFAULTS, ...(await savedSettings()) }));
 
 export async function saveSettings(values: Partial<Settings>) {
   const { revalidateTag } = await import("next/cache");
