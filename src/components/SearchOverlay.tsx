@@ -1,5 +1,6 @@
 "use client";
 
+import { trackAddToCart, type AnalyticsItem } from "@/lib/analytics";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
@@ -296,7 +297,8 @@ function ResultCard({ p, index, active, line, onCart, onOpen, onClose }: { p: Se
 
   const add = async () => {
     setState("adding");
-    const r = await addToCart(p.id, 1).catch(() => ({ ok: false }));
+    const r: { ok: boolean; item?: AnalyticsItem } = await addToCart(p.id, 1).catch(() => ({ ok: false }));
+    if (r.item) trackAddToCart(r.item);
     setState(r.ok ? "added" : "error");
     if (r.ok) onCart(); // cart bar, stepper and header count
     setTimeout(() => setState("idle"), 1800);

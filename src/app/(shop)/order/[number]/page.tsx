@@ -12,6 +12,7 @@ import { getSettings, paymentMethods } from "@/lib/settings";
 import { PaymentPanel } from "@/components/PaymentPanel";
 import { Breadcrumbs } from "@/components/Listing";
 import { MessageForm } from "@/components/MessageForm";
+import { PurchaseTracker } from "@/components/PurchaseTracker";
 
 export const metadata: Metadata = { title: "Your Order", robots: { index: false } };
 
@@ -23,7 +24,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const [order, session, settings] = await Promise.all([
     prisma.order.findUnique({
       where: { number },
-      include: { items: { include: { product: { select: { slug: true, images: { take: 1, orderBy: { position: "asc" } } } } } }, prescription: true, payments: { orderBy: { id: "desc" }, take: 1 } },
+      include: { items: { include: { product: { select: { slug: true, brand: true, images: { take: 1, orderBy: { position: "asc" } } } } } }, prescription: true, payments: { orderBy: { id: "desc" }, take: 1 } },
     }),
     getSession(),
     getSettings(),
@@ -37,6 +38,10 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const lastPayment = order.payments[0];
   const paid = order.paymentStatus === "paid";
   const payable = canPayOrder(order);
+  // Google Analytics "purchase" (Google Ads' sales conversion): only for the customer, not staff checking
+  // an order, and only in the first 3 days after payment.
+  const staff = !!session && session.role !== "customer";
+  const trackPurchase = paid && !staff && !!order.paidAt && Date.now() - order.paidAt.getTime() < 3 * 24 * 3600 * 1000;
 
   const banner =
     order.status === "cancelled"
@@ -52,6 +57,17 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
   return (
     <div className="container-x py-6">
+      {trackPurchase && (
+        <PurchaseTracker
+          order={{
+            number: order.number,
+            total: order.total,
+            deliveryFee: order.deliveryFee,
+            coupon: order.couponCode ?? undefined,
+            items: order.items.map((i) => ({ item_id: i.sku, item_name: i.name, price: i.price, quantity: i.qty, ...(i.product?.brand ? { item_brand: i.product.brand } : {}) })),
+          }}
+        />
+      )}
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: paid ? "Order Successful" : "Your Order" }]} />
 
       <div className={`mb-6 rounded-3xl px-6 py-10 text-center ${banner.tone}`}>

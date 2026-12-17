@@ -1,5 +1,6 @@
 "use client";
 
+import { trackAddToCart } from "@/lib/analytics";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -83,7 +84,7 @@ export function CartButton({ count: serverCount }: { count: number }) {
                         <span className="text-base font-semibold text-ink">{kes(p.price)}</span>
                         {p.oldPrice && <span className="text-base text-faint line-through">{kes(p.oldPrice)}</span>}
                       </p>
-                      <button type="button" disabled={busy} onClick={() => mutate(() => addToCart(p.id, 1))} className="flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60">
+                      <button type="button" disabled={busy} onClick={() => mutate(() => addToCart(p.id, 1).then((r) => { if (r.item) trackAddToCart(r.item); }))} className="flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60">
                         <CartHi size={16} /> Add
                       </button>
                     </div>

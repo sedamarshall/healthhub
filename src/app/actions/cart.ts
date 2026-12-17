@@ -6,8 +6,9 @@ import { COUPON_COOKIE, getCart, getCartId, getOrCreateCartId } from "@/lib/cart
 import { getSession } from "@/lib/auth";
 import { evaluateCoupon } from "@/lib/coupons";
 import { canPurchase, effectivePrice, maxQty, saleActive } from "@/lib/utils";
+import type { AnalyticsItem } from "@/lib/analytics";
 
-export type CartResult = { ok: boolean; message: string };
+export type CartResult = { ok: boolean; message: string; item?: AnalyticsItem };
 
 export async function addToCart(productId: number, qty = 1): Promise<CartResult> {
   const product = await prisma.product.findUnique({ where: { id: productId } });
@@ -24,7 +25,9 @@ export async function addToCart(productId: number, qty = 1): Promise<CartResult>
     create: { cartId, productId, qty: next },
     update: { qty: next },
   });
-  return { ok: true, message: "Added to cart" };
+  // For the Google Analytics "add_to_cart" event (sent by the browser).
+  const item: AnalyticsItem = { item_id: product.sku, item_name: product.name, price: effectivePrice(product), quantity: next - (existing?.qty ?? 0), ...(product.brand ? { item_brand: product.brand } : {}) };
+  return { ok: true, message: "Added to cart", item };
 }
 
 export async function updateCartItem(itemId: number, qty: number): Promise<CartResult> {

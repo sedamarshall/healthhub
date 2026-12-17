@@ -6,6 +6,7 @@ import { addToCart, updateCartItem } from "@/app/actions/cart";
 import { CART_CHANGED, setLineLocally, useCartLine } from "@/lib/cart-store";
 import { CartHi } from "./Hi";
 import { openCartDrawer } from "./CartDrawer";
+import { trackAddToCart } from "@/lib/analytics";
 
 export function AddToCartButton({
   productId,
@@ -44,6 +45,7 @@ export function AddToCartButton({
   const add = (thenCheckout = false) =>
     start(async () => {
       const r = await addToCart(productId, qty);
+      if (r.item) trackAddToCart(r.item);
       if (r.ok && thenCheckout) {
         router.push("/checkout");
         return;
