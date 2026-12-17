@@ -86,7 +86,7 @@ export function ProductForm({
           </FSelect>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-6">
-          <Toggle name="featured" defaultChecked={values.featured} label="Feature on home page" hint="Shows in Best Selling and the home banners" />
+          <Toggle name="featured" defaultChecked={values.featured} label="Feature on home page" hint="Used for Daily Deals and Best Selling only when no products are hand-picked in Home Page Control" />
           <Toggle name="needsReview" defaultChecked={values.needsReview} label="Flag for review" hint="Lists it under products that need checking" />
         </div>
       </Section>

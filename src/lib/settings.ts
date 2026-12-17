@@ -23,6 +23,30 @@ export const SETTING_DEFAULTS = {
   seoDescription: "Genuine medicines, vitamins, baby care, skin care and health products delivered across Kenya. Pay with M-Pesa, Airtel Money or card.",
   googleVerification: "",
   gaMeasurementId: "G-KT12P8YTZP", // Google Analytics 4 (client's property); empty switches tracking off
+  // Admin → Home Page Control. Tiles: JSON list of { slug, sku } in the order shown; sku = the product whose
+  // photo the tile shows (empty = picked automatically). Our Products: SKUs shown first in the "All Products" tab.
+  homeTiles: JSON.stringify([
+    { slug: "digestive-health", sku: "HH02526" },
+    { slug: "dental", sku: "HH02496" },
+    { slug: "baby-and-mum", sku: "HH02255" },
+    { slug: "personal-care", sku: "" },
+    { slug: "multi-vitamins", sku: "HH03704" },
+    { slug: "medical-diagnostic", sku: "HH04412" },
+    { slug: "first-aid", sku: "" },
+    { slug: "cough-and-cold", sku: "" },
+    { slug: "smoking-cessation", sku: "" },
+    { slug: "formulas", sku: "" },
+    { slug: "skin-care", sku: "" },
+  ]),
+  homeOurProducts: "HH02970,HH02377,HH02806,HH00428,HH02960,HH04481,HH02749,HH04217,HH01585,HH01316,HH01593,HH03085",
+  // Daily Deals: products on sale first, then these SKUs. Best Selling: exactly these SKUs. Either list empty =
+  // fall back to products with "Feature on home page" switched on.
+  homeDeals: "HH00251,HH02957,HH02959,HH03080",
+  homeBestSellers: "HH00251,HH02675,HH04467,HH04402",
+  // Hero / promo blocks whose picture comes from a product: JSON { "<block slug>": "<SKU>" }.
+  homeBlockPictures: JSON.stringify({ "promo-vitamins": "HH01980", "promo-mum-baby": "HH02933", "promo-first-aid": "HH01442" }),
+  // Top Selling band: up to 6 SKUs; 1–3 show under "Popular Now", 4–6 under "Just In". Empty places fill themselves.
+  homeTopSellers: "HH01246,HH04486,HH04485,HH04484,HH04399,HH04221",
   ipayEnabled: "1",
   maintenance: "0",
   maintenanceMessage: "We're updating our store and will be back shortly. For urgent orders call us.",

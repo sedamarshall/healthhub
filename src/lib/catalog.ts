@@ -182,3 +182,36 @@ export const getCategoryDirectory = cache(
     { tags: [TAGS.catalog], revalidate: 3600 },
   ),
 );
+
+/** One "Shop by Category" tile chosen in Admin → Home Page Control: the category and the product whose photo it shows. */
+export type HomeTile = { slug: string; sku: string };
+
+/** Reads the saved tile list; anything unreadable counts as "no choice made" (the home page then picks tiles itself). */
+export function parseHomeTiles(value: string | undefined): HomeTile[] {
+  try {
+    const list: unknown = JSON.parse(value || "[]");
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((t): t is HomeTile => !!t && typeof t === "object" && typeof (t as HomeTile).slug === "string")
+      .map((t) => ({ slug: t.slug.trim(), sku: typeof t.sku === "string" ? t.sku.trim().toUpperCase() : "" }))
+      .filter((t) => t.slug);
+  } catch {
+    return [];
+  }
+}
+
+/** Block slug → SKU of the product whose photo a hero/promo block shows (Admin → Home Page Control → edit block). */
+export function parseBlockPictures(value: string | undefined): Record<string, string> {
+  try {
+    const v: unknown = JSON.parse(value || "{}");
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    return Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, s]) => typeof s === "string" && s).map(([k, s]) => [k, (s as string).trim().toUpperCase()]));
+  } catch {
+    return {};
+  }
+}
+
+/** SKUs saved as "A,B C" (commas, spaces or new lines), in order, without repeats. */
+export function parseSkus(value: string | undefined): string[] {
+  return [...new Set((value || "").split(/[\s,]+/).map((s) => s.trim().toUpperCase()).filter(Boolean))];
+}

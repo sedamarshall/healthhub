@@ -8,7 +8,8 @@ import { prisma } from "@/lib/db";
 import { endAllSessions, hashPassword, requireStaff, setSession } from "@/lib/auth";
 import { notifyOrder } from "@/lib/notify";
 import { renderAny, sendRendered, verifySmtp } from "@/lib/mail";
-import { saveSettings, SETTING_DEFAULTS, type SettingKey } from "@/lib/settings";
+import { getSettings, saveSettings, SETTING_DEFAULTS, type SettingKey } from "@/lib/settings";
+import { parseBlockPictures } from "@/lib/catalog";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { normalizeKenyanPhone, slugify } from "@/lib/utils";
 import { deleteUploaded, saveProductImage } from "@/lib/uploads";
@@ -483,6 +484,12 @@ export async function saveHomeBlock(_p: FormState, f: FormData): Promise<FormSta
     if (before?.image && (image || f.get("removeImage") === "1")) await deleteUploaded(before.image);
     if (before?.photo && (photo || f.get("removePhoto") === "1")) await deleteUploaded(before.photo);
   } else await prisma.homeBlock.create({ data });
+  // "Or use a product's photo": kept in settings by block slug, so a rename moves it with the block.
+  const pics = parseBlockPictures((await getSettings()).homeBlockPictures);
+  if (before?.slug) delete pics[before.slug];
+  const pictureSku = String(f.get("pictureSku") ?? "").split(",")[0].trim().toUpperCase();
+  if (pictureSku) pics[slug] = pictureSku;
+  await saveSettings({ homeBlockPictures: JSON.stringify(pics) });
   homeChanged();
   redirect("/admin/home-page");
 }

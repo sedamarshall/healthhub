@@ -2,12 +2,19 @@ import { prisma } from "@/lib/db";
 import { saveHomeBlock } from "../actions-more";
 import { ACTIVE_OPTIONS, FDate, FInput, FSelect, FTextarea, ModuleHeader, Section, StatusPill } from "../ui/kit";
 import { ActionForm, SaveButtons, UploadBox } from "../ui/kit-client";
+import { ProductPicker } from "../ui/ProductPicker";
+import { getSettings } from "@/lib/settings";
+import { parseBlockPictures } from "@/lib/catalog";
 
 const local = (d: Date | null | undefined) => (d ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
 
 /** Add / edit a home page block, in the reference "Add New Block" layout. */
 export async function HomeBlockEditor({ id }: { id?: number }) {
   const b = id ? await prisma.homeBlock.findUnique({ where: { id } }) : null;
+  const pictureSku = b ? parseBlockPictures((await getSettings()).homeBlockPictures)[b.slug] : undefined;
+  const pictureProduct = pictureSku
+    ? await prisma.product.findUnique({ where: { sku: pictureSku }, select: { sku: true, name: true, price: true, images: { take: 1, orderBy: { position: "asc" }, select: { url: true } } } })
+    : null;
   return (
     <ActionForm action={saveHomeBlock}>
       {b && <input type="hidden" name="id" value={b.id} />}
@@ -57,6 +64,15 @@ export async function HomeBlockEditor({ id }: { id?: number }) {
             {b?.image && b.type === "hero" && b.photo && <p className="mb-3 text-xs font-semibold text-[#b78103]">Not shown: this slide uses its background photo.</p>}
             <UploadBox name="image" title={b?.image ? "Replace image" : "Upload banner image"} />
           </div>
+        </div>
+        <div className="mt-6 border-t border-[rgba(145,158,171,0.2)] pt-5">
+          <p className="mb-3 text-sm font-semibold text-[#212529]">Or use a product&apos;s photo</p>
+          <ProductPicker
+            name="pictureSku"
+            max={1}
+            initial={pictureProduct ? [{ sku: pictureProduct.sku, name: pictureProduct.name, price: pictureProduct.price, image: pictureProduct.images[0]?.url ?? null }] : []}
+            note="When a product is chosen, the banner shows its photo instead of the uploaded image. Remove it (×) to go back to the uploaded image."
+          />
         </div>
       </Section>
 

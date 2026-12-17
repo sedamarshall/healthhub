@@ -3,7 +3,7 @@ import Image from "next/image";
 import { tileStyle } from "@/lib/tile";
 import { prisma } from "@/lib/db";
 import { unstable_cache } from "next/cache";
-import { cardSelect, categoryCoverImages, getNav, homeVisible, reviveProducts, TAGS } from "@/lib/catalog";
+import { cardSelect, categoryCoverImages, getNav, homeVisible, parseBlockPictures, parseHomeTiles, parseSkus, reviveProducts, TAGS, visible } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
 import { storeGraph } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
@@ -38,30 +38,85 @@ export default async function Home() {
   const bySlug = (s: string) => nav.find((c) => c.slug === s);
   const tabCats = ["multi-vitamins", "first-aid", "medical-diagnostic", "skin-care", "baby-and-mum"].map(bySlug).filter((c): c is NonNullable<typeof c> => !!c);
 
+  // Choices made in Admin → Home Page Control (saving them refreshes the catalog cache below).
+  const tilePicks = parseHomeTiles(settings.homeTiles);
+  const ourSkus = parseSkus(settings.homeOurProducts);
+  const topSkus = parseSkus(settings.homeTopSellers).slice(0, 6);
+  const dealSkus = parseSkus(settings.homeDeals);
+  const bestSkus = parseSkus(settings.homeBestSellers);
+
+  /** Hand-picked products for a home section, in the chosen order; out-of-stock and hidden ones are skipped. */
+  async function picks(skus: string[]) {
+    if (!skus.length) return [];
+    const list = await prisma.product.findMany({ where: { ...inStock, sku: { in: skus } }, select: { ...cardSelect, sku: true } });
+    return list.sort((a, b) => skus.indexOf(a.sku) - skus.indexOf(b.sku));
+  }
+
+  /** "Shop by Category" tiles: the categories and photos chosen in admin, else the first 12 categories. */
+  async function loadTiles() {
+    const covers = await categoryCoverImages();
+    if (!tilePicks.length) return nav.slice(0, 12).map((c) => ({ id: c.id, name: c.name, slug: c.slug, image: covers.get(c.id) }));
+    const [cats, photos] = await Promise.all([
+      prisma.category.findMany({ where: { slug: { in: tilePicks.map((t) => t.slug) }, isActive: true }, select: { id: true, name: true, slug: true } }),
+      prisma.product.findMany({
+        where: { ...visible, sku: { in: tilePicks.map((t) => t.sku).filter(Boolean) } },
+        select: { sku: true, images: { take: 1, orderBy: { position: "asc" }, select: { url: true } } },
+      }),
+    ]);
+    const photoOf = new Map(photos.map((p) => [p.sku, p.images[0]?.url]));
+    return tilePicks.flatMap((t) => {
+      const c = cats.find((x) => x.slug === t.slug);
+      return c ? [{ ...c, image: (t.sku && photoOf.get(t.sku)) || covers.get(c.id) }] : [];
+    });
+  }
+
+  /** "Our Products" first tab: the products picked in admin (if in stock), then the best-stocked ones. */
+  async function loadOurProducts() {
+    const [picked, auto] = await Promise.all([
+      ourSkus.length ? prisma.product.findMany({ where: { ...inStock, sku: { in: ourSkus } }, select: { ...cardSelect, sku: true } }) : [],
+      prisma.product.findMany({ where: inStock, select: cardSelect, orderBy: { stockQty: "desc" }, take: 12 + ourSkus.length }),
+    ]);
+    picked.sort((a, b) => ourSkus.indexOf(a.sku) - ourSkus.indexOf(b.sku));
+    return [...picked, ...auto.filter((p) => !picked.some((x) => x.id === p.id))].slice(0, 12);
+  }
+
   // Home sections are cached (refreshed on admin changes, or every 5 minutes) so the page renders fast.
   const loadHome = unstable_cache(
     async () => {
-    const [featured, sale, newest, popular, tiles, all] = await Promise.all([
+    const [featured, sale, newest, popular, tiles, all, top, dealPicks, bestPicks] = await Promise.all([
       prisma.product.findMany({ where: { ...homeVisible, featured: true }, select: cardSelect, take: 12 }),
       prisma.product.findMany({ where: { ...inStock, salePrice: { not: null }, OR: [{ saleEndsAt: null }, { saleEndsAt: { gt: new Date() } }] }, select: cardSelect, take: 16 }),
       prisma.product.findMany({ where: inStock, select: cardSelect, orderBy: [{ createdAt: "desc" }, { legacyId: "desc" }], take: 12 }),
       prisma.product.findMany({ where: { ...inStock, stockStatus: "in_stock" }, select: cardSelect, orderBy: { stockQty: "desc" }, skip: 12, take: 6 }),
-      // one query for all the "Shop by Category" pictures
-      categoryCoverImages().then((img) => nav.slice(0, 12).map((c) => ({ ...c, image: img.get(c.id) }))),
-      prisma.product.findMany({ where: inStock, select: cardSelect, orderBy: { stockQty: "desc" }, take: 12 }),
+      loadTiles(),
+      loadOurProducts(),
+      // Top Selling band picks (Admin → Home Page Control), in the order chosen; out-of-stock ones are skipped
+      picks(topSkus),
+      picks(dealSkus),
+      picks(bestSkus),
   ]);
-      return { featured, sale, newest, popular, tiles, all };
+      return { featured, sale, newest, popular, tiles, all, top, dealPicks, bestPicks };
     },
     ["home"],
     { tags: [TAGS.catalog], revalidate: 300 },
   );
   const h = await loadHome();
   const now = new Date();
-  const featured = reviveProducts(h.featured), sale = reviveProducts(h.sale).filter((p) => saleActive(p, now)).slice(0, 8), newest = reviveProducts(h.newest), popular = reviveProducts(h.popular), all = reviveProducts(h.all);
+  const featured = reviveProducts(h.featured), sale = reviveProducts(h.sale).filter((p) => saleActive(p, now)).slice(0, 8), newest = reviveProducts(h.newest), all = reviveProducts(h.all);
+  // Top Selling band: picks 1–3 lead "Popular Now", picks 4–6 lead "Just In"; the automatic lists fill any gaps.
+  const top = reviveProducts(h.top);
+  const popular = [...top.slice(0, 3), ...reviveProducts(h.popular).filter((p) => !top.some((t) => t.id === p.id))].slice(0, 3);
+  const justIn = [...top.slice(3, 6), ...newest.filter((p) => !top.some((t) => t.id === p.id) && !popular.some((x) => x.id === p.id))].slice(0, 3);
   const tiles = h.tiles;
 
   const img = (s?: string) => (s ? featured.find((p) => p.categories[0]?.category.slug === s)?.images[0]?.url : undefined) ?? undefined;
   const blocks = await getHomeBlocks();
+  // Blocks whose picture is a product's photo (chosen when editing the block); falls back to the uploaded image.
+  const blockSku = parseBlockPictures(settings.homeBlockPictures);
+  const blockPhotos = Object.keys(blockSku).length
+    ? await prisma.product.findMany({ where: { ...visible, sku: { in: Object.values(blockSku) } }, select: { sku: true, images: { take: 1, orderBy: { position: "asc" }, select: { url: true } } } })
+    : [];
+  const blockImage = (b: { slug: string; image: string | null }) => blockPhotos.find((p) => p.sku === blockSku[b.slug])?.images[0]?.url ?? b.image;
   const builtInSlides: Slide[] = [
     { tag: "Genuine medicines", badge: "Delivered", title: "Everything you need for wellness in one place.", text: "Over 4,000 medicines, vitamins, baby, skin and personal care products, delivered across Kenya.", href: "/search", cta: "Shop Now", image: featured[0]?.images[0]?.url, photo: "/hero/medicines.webp", alt: "A pharmacist helping a customer choose a product" },
     { tag: "Vitamins & supplements", badge: "Top brands", title: "Boost your health with trusted supplements.", text: "Daily vitamins, immunity boosters and sports nutrition from brands you know.", href: "/c/multi-vitamins", cta: "Shop Vitamins", image: img("multi-vitamins") ?? featured[1]?.images[0]?.url, photo: "/hero/vitamins.webp", alt: "A smiling woman outdoors" },
@@ -70,7 +125,7 @@ export default async function Home() {
   ];
   // Admin → Home Page Control decides the slides; the built-in ones only show if none are active.
   const slides: Slide[] = blocks.hero.length
-    ? blocks.hero.map((b) => ({ tag: b.tag, badge: b.badge, title: b.title, text: b.text, href: b.href, cta: b.ctaLabel || "Shop Now", image: b.image ?? undefined, photo: b.photo ?? undefined, alt: b.title }))
+    ? blocks.hero.map((b) => ({ tag: b.tag, badge: b.badge, title: b.title, text: b.text, href: b.href, cta: b.ctaLabel || "Shop Now", image: blockImage(b) ?? undefined, photo: b.photo ?? undefined, alt: b.title }))
     : builtInSlides;
 
   const features = [
@@ -79,7 +134,11 @@ export default async function Home() {
     { icon: <ShieldIcon className="h-6 w-6" />, t: "100% Genuine", d: "Sourced only from licensed suppliers" },
     { icon: <WalletIcon className="h-6 w-6" />, t: "Secure Payment", d: "M-Pesa, Airtel Money or card via iPay" },
   ];
-  const deals = [...sale, ...featured.filter((f) => !sale.some((s) => s.id === f.id))].slice(0, 12);
+  // Daily Deals: products on sale, then the hand-picked deals (or, with none picked, the featured products).
+  const dealPicks = reviveProducts(h.dealPicks), bestPicks = reviveProducts(h.bestPicks);
+  const dealExtras = dealSkus.length ? dealPicks : featured;
+  const deals = [...sale, ...dealExtras.filter((f) => !sale.some((s) => s.id === f.id))].slice(0, 12);
+  const bestSelling = bestSkus.length ? bestPicks : featured;
   // Each banner shows a picture from its own category (not from the featured list, which can be short).
   const cover = (slug: string) => tiles.find((t) => t.slug === slug)?.image ?? null;
   const builtInBanners = [
@@ -88,7 +147,7 @@ export default async function Home() {
     { title: "Health Made Simple", text: "First aid essentials, ready when needed", href: "/c/first-aid", cta: "Shop Now", bg: "#e6ecff", image: cover("first-aid") },
   ];
   const banners = blocks.promo.length
-    ? blocks.promo.map((b) => ({ title: b.title, text: b.text, href: b.href, cta: b.ctaLabel || "Shop Now", bg: b.bgColor, image: b.image }))
+    ? blocks.promo.map((b) => ({ title: b.title, text: b.text, href: b.href, cta: b.ctaLabel || "Shop Now", bg: b.bgColor, image: blockImage(b) }))
     : builtInBanners;
 
   return (
@@ -103,7 +162,7 @@ export default async function Home() {
 
       <Band color="bg-lime" title="Best Selling Products" subtitle="Our customers' favourites, in stock now">
         {/* One row: 6 across on desktop (4 / 3 / 2 on smaller screens); the arrows scroll to the next set */}
-        <ProductRail id="rail-best" products={featured} basis="basis-[calc((100%-12px)/2)] sm:basis-[calc((100%-48px)/3)] lg:basis-[calc((100%-72px)/4)] xl:basis-[calc((100%-80px)/6)]" gap="gap-3 sm:gap-6 xl:gap-4" />
+        <ProductRail id="rail-best" products={bestSelling} basis="basis-[calc((100%-12px)/2)] sm:basis-[calc((100%-48px)/3)] lg:basis-[calc((100%-72px)/4)] xl:basis-[calc((100%-80px)/6)]" gap="gap-3 sm:gap-6 xl:gap-4" />
         <div className="mt-8 flex justify-center"><RailArrows target="rail-best" light /></div>
       </Band>
 
@@ -149,7 +208,7 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-          {[["Popular Now", popular.slice(0, 3)], ["Just In", newest.slice(0, 3)]].map(([title, list]) => (
+          {[["Popular Now", popular], ["Just In", justIn]].map(([title, list]) => (
             <div key={title as string}>
               <h3 className="mb-4 font-heading text-2xl font-bold">{title as string}</h3>
               <div className="space-y-4">{(list as typeof popular).map((p) => <MiniProduct key={p.id} p={p} />)}</div>
