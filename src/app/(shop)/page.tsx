@@ -116,7 +116,7 @@ export default async function Home() {
   const blockPhotos = Object.keys(blockSku).length
     ? await prisma.product.findMany({ where: { ...visible, sku: { in: Object.values(blockSku) } }, select: { sku: true, images: { take: 1, orderBy: { position: "asc" }, select: { url: true } } } })
     : [];
-  const blockImage = (b: { slug: string; image: string | null }) => blockPhotos.find((p) => p.sku === blockSku[b.slug])?.images[0]?.url ?? b.image;
+  const blockImage = (b: { slug: string; image?: string | null }) => blockPhotos.find((p) => p.sku === blockSku[b.slug])?.images[0]?.url ?? b.image ?? null;
   const builtInSlides: Slide[] = [
     { tag: "Genuine medicines", badge: "Delivered", title: "Everything you need for wellness in one place.", text: "Over 4,000 medicines, vitamins, baby, skin and personal care products, delivered across Kenya.", href: "/search", cta: "Shop Now", image: featured[0]?.images[0]?.url, photo: "/hero/medicines.webp", alt: "A pharmacist helping a customer choose a product" },
     { tag: "Vitamins & supplements", badge: "Top brands", title: "Boost your health with trusted supplements.", text: "Daily vitamins, immunity boosters and sports nutrition from brands you know.", href: "/c/multi-vitamins", cta: "Shop Vitamins", image: img("multi-vitamins") ?? featured[1]?.images[0]?.url, photo: "/hero/vitamins.webp", alt: "A smiling woman outdoors" },
@@ -142,9 +142,10 @@ export default async function Home() {
   // Each banner shows a picture from its own category (not from the featured list, which can be short).
   const cover = (slug: string) => tiles.find((t) => t.slug === slug)?.image ?? null;
   const builtInBanners = [
-    { title: "Your Health, Our Priority", text: "Vitamins for the whole family", href: "/c/multi-vitamins", cta: "Shop Now", bg: "#ffe9d6", image: cover("multi-vitamins") },
-    { title: "Your Partner in Wellness", text: "Everything for mum & baby", href: "/c/baby-and-mum", cta: "Shop Now", bg: "#d9f3ee", image: cover("baby-and-mum") },
-    { title: "Health Made Simple", text: "First aid essentials, ready when needed", href: "/c/first-aid", cta: "Shop Now", bg: "#e6ecff", image: cover("first-aid") },
+    // Same slugs as the seeded promo blocks, so a product photo chosen for them applies here too.
+    { title: "Your Health, Our Priority", text: "Vitamins for the whole family", href: "/c/multi-vitamins", cta: "Shop Now", bg: "#ffe9d6", image: blockImage({ slug: "promo-vitamins", image: cover("multi-vitamins") }) },
+    { title: "Your Partner in Wellness", text: "Everything for mum & baby", href: "/c/baby-and-mum", cta: "Shop Now", bg: "#d9f3ee", image: blockImage({ slug: "promo-mum-baby", image: cover("baby-and-mum") }) },
+    { title: "Health Made Simple", text: "First aid essentials, ready when needed", href: "/c/first-aid", cta: "Shop Now", bg: "#e6ecff", image: blockImage({ slug: "promo-first-aid", image: cover("first-aid") }) },
   ];
   const banners = blocks.promo.length
     ? blocks.promo.map((b) => ({ title: b.title, text: b.text, href: b.href, cta: b.ctaLabel || "Shop Now", bg: b.bgColor, image: blockImage(b) }))
