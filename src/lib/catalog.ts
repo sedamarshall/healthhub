@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 
 /**
@@ -145,6 +145,10 @@ export async function categoryCoverImages(): Promise<Map<number, string>> {
       JOIN Product p ON p.id = pc.productId
       WHERE p.status = 'active' AND p.stockStatus <> 'out_of_stock'
         AND EXISTS (SELECT 1 FROM ProductImage x WHERE x.productId = p.id)
+        -- never use a product kept off the home page (condoms, pregnancy and HIV tests…) as a category picture
+        AND NOT EXISTS (SELECT 1 FROM ProductCategory hc JOIN Category h ON h.id = hc.categoryId
+                        WHERE hc.productId = p.id AND h.slug IN (${Prisma.join(HOME_HIDDEN_CATEGORIES)}))
+        ${Prisma.join(HOME_HIDDEN_NAMES.map((n) => Prisma.sql`AND p.name NOT LIKE ${`%${n}%`}`), " ")}
     ) WHERE rn = 1`;
   return new Map(rows.map((r) => [Number(r.categoryId), r.url]));
 }

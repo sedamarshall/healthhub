@@ -80,10 +80,12 @@ export default async function Home() {
     { icon: <WalletIcon className="h-6 w-6" />, t: "Secure Payment", d: "M-Pesa, Airtel Money or card via iPay" },
   ];
   const deals = [...sale, ...featured.filter((f) => !sale.some((s) => s.id === f.id))].slice(0, 12);
+  // Each banner shows a picture from its own category (not from the featured list, which can be short).
+  const cover = (slug: string) => tiles.find((t) => t.slug === slug)?.image ?? null;
   const builtInBanners = [
-    { title: "Your Health, Our Priority", text: "Vitamins for the whole family", href: "/c/multi-vitamins", cta: "Shop Now", bg: "#ffe9d6", image: featured[4]?.images[0]?.url ?? null },
-    { title: "Your Partner in Wellness", text: "Everything for mum & baby", href: "/c/baby-and-mum", cta: "Shop Now", bg: "#d9f3ee", image: featured[5]?.images[0]?.url ?? null },
-    { title: "Health Made Simple", text: "First aid essentials, ready when needed", href: "/c/first-aid", cta: "Shop Now", bg: "#e6ecff", image: featured[6]?.images[0]?.url ?? null },
+    { title: "Your Health, Our Priority", text: "Vitamins for the whole family", href: "/c/multi-vitamins", cta: "Shop Now", bg: "#ffe9d6", image: cover("multi-vitamins") },
+    { title: "Your Partner in Wellness", text: "Everything for mum & baby", href: "/c/baby-and-mum", cta: "Shop Now", bg: "#d9f3ee", image: cover("baby-and-mum") },
+    { title: "Health Made Simple", text: "First aid essentials, ready when needed", href: "/c/first-aid", cta: "Shop Now", bg: "#e6ecff", image: cover("first-aid") },
   ];
   const banners = blocks.promo.length
     ? blocks.promo.map((b) => ({ title: b.title, text: b.text, href: b.href, cta: b.ctaLabel || "Shop Now", bg: b.bgColor, image: b.image }))
