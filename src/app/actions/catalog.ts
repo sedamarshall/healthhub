@@ -2,14 +2,14 @@
 
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
-import { cardSelect, reviveProducts, TAGS, visible } from "@/lib/catalog";
+import { cardSelect, homeVisible, reviveProducts, TAGS } from "@/lib/catalog";
 
 const load = unstable_cache(
   async (slug: string) => {
     const cat = await prisma.category.findUnique({ where: { slug }, select: { id: true } });
     if (!cat) return [];
     return prisma.product.findMany({
-      where: { ...visible, stockStatus: { not: "out_of_stock" }, images: { some: {} }, categories: { some: { categoryId: cat.id } } },
+      where: { ...homeVisible, stockStatus: { not: "out_of_stock" }, images: { some: {} }, categories: { some: { categoryId: cat.id } } },
       select: cardSelect,
       orderBy: { stockQty: "desc" },
       take: 12,

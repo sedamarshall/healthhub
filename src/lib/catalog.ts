@@ -32,6 +32,15 @@ export type CardProduct = Prisma.ProductGetPayload<{ select: typeof cardSelect }
 
 export const visible: Prisma.ProductWhereInput = { status: "active" };
 
+/** Categories kept off the home page at the client's request (still sold in their categories and in search). */
+export const HOME_HIDDEN_CATEGORIES = ["sexual-health-and-wellness", "condoms", "pregnancy", "hiv"];
+/** HIV test kits are also filed under general diagnostics, so they are matched by name too. */
+export const HOME_HIDDEN_NAMES = ["HIV"];
+export const homeVisible: Prisma.ProductWhereInput = {
+  ...visible,
+  NOT: { OR: [{ categories: { some: { category: { slug: { in: HOME_HIDDEN_CATEGORIES } } } } }, ...HOME_HIDDEN_NAMES.map((n) => ({ name: { contains: n } }))] },
+};
+
 /** Cache tags: admin saves call revalidateTag() with these so the shop updates immediately. */
 export const TAGS = { catalog: "catalog", settings: "settings" } as const;
 

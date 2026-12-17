@@ -3,7 +3,7 @@ import Image from "next/image";
 import { tileStyle } from "@/lib/tile";
 import { prisma } from "@/lib/db";
 import { unstable_cache } from "next/cache";
-import { cardSelect, categoryCoverImages, getNav, reviveProducts, TAGS, visible } from "@/lib/catalog";
+import { cardSelect, categoryCoverImages, getNav, homeVisible, reviveProducts, TAGS } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
 import { storeGraph } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
@@ -16,7 +16,7 @@ import { ProductTabs } from "@/components/ProductTabs";
 import { WeekCountdown } from "@/components/Countdown";
 import { ArrowUpRight, HeadsetIcon, ShieldIcon, TruckIcon, WalletIcon } from "@/components/Icons";
 
-const inStock = { ...visible, stockStatus: { not: "out_of_stock" }, images: { some: {} } };
+const inStock = { ...homeVisible, stockStatus: { not: "out_of_stock" }, images: { some: {} } };
 
 /** Coloured band with the curved white title notch used throughout the reference design. */
 function Band({ color, title, subtitle, children }: { color: string; title: string; subtitle: string; children: React.ReactNode }) {
@@ -42,7 +42,7 @@ export default async function Home() {
   const loadHome = unstable_cache(
     async () => {
     const [featured, sale, newest, popular, tiles, all] = await Promise.all([
-      prisma.product.findMany({ where: { ...visible, featured: true }, select: cardSelect, take: 12 }),
+      prisma.product.findMany({ where: { ...homeVisible, featured: true }, select: cardSelect, take: 12 }),
       prisma.product.findMany({ where: { ...inStock, salePrice: { not: null }, OR: [{ saleEndsAt: null }, { saleEndsAt: { gt: new Date() } }] }, select: cardSelect, take: 16 }),
       prisma.product.findMany({ where: inStock, select: cardSelect, orderBy: [{ createdAt: "desc" }, { legacyId: "desc" }], take: 12 }),
       prisma.product.findMany({ where: { ...inStock, stockStatus: "in_stock" }, select: cardSelect, orderBy: { stockQty: "desc" }, skip: 12, take: 6 }),
