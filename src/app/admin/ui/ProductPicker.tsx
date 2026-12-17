@@ -74,7 +74,7 @@ export function ProductPicker({ name, initial = [], max, note, onChange }: {
               return (
                 <li key={p.sku}>
                   <button type="button" disabled={already} onClick={() => add(p)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f9fafb] disabled:opacity-50">
-                    <span className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-[#f4f6f8]">
+                    <span className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-[#f4f3f5]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {p.image && <img src={p.image} alt="" className="h-full w-full object-contain mix-blend-multiply" />}
                     </span>
@@ -95,7 +95,7 @@ export function ProductPicker({ name, initial = [], max, note, onChange }: {
         <ul className={`${full ? "" : "mt-4 "}divide-y divide-[rgba(145,158,171,0.2)] rounded-2xl border border-[rgba(145,158,171,0.2)]`}>
           {picked.map((p) => (
             <li key={p.sku} className="flex items-center gap-3 px-4 py-3 text-sm">
-              <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#f4f6f8]">
+              <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#f4f3f5]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {p.image && <img src={p.image} alt="" className="h-full w-full object-contain mix-blend-multiply" />}
               </span>

@@ -21,7 +21,7 @@ export function Gallery({ images, name }: { images: { url: string; alt: string }
               onClick={() => setActive(i)}
               aria-label={`Show image ${i + 1}`}
               aria-current={i === active}
-              className={`relative h-14 w-16 shrink-0 sm:h-[78px] sm:w-[86px] overflow-hidden rounded-lg bg-[#f9fafb] transition-opacity md:h-[103px] md:w-[114px] ${i === active ? "opacity-100" : "opacity-60 hover:opacity-100"}`}
+              className={`relative h-14 w-16 shrink-0 sm:h-[78px] sm:w-[86px] overflow-hidden rounded-lg bg-[#f4f3f5] transition-opacity md:h-[103px] md:w-[114px] ${i === active ? "opacity-100" : "opacity-60 hover:opacity-100"}`}
             >
               <Image src={img.url} alt="" fill sizes="114px" className="object-contain p-2 mix-blend-multiply" />
             </button>

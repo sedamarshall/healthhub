@@ -74,7 +74,7 @@ export function WishlistPage() {
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {list.map((i) => (
         <div key={i.id} className="card flex flex-col p-4">
-          <Link href={`/p/${i.slug}`} className="block aspect-square overflow-hidden rounded-lg bg-well">
+          <Link href={`/p/${i.slug}`} className="block aspect-square overflow-hidden rounded-lg bg-[#f4f3f5]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {i.image && <img src={i.image} alt={i.name} className="h-full w-full object-contain p-4 mix-blend-multiply" loading="lazy" />}
           </Link>
