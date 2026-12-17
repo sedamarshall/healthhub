@@ -48,6 +48,18 @@ export function storeGraph(s: Settings) {
         contactPoint: [{ "@type": "ContactPoint", telephone: tel(s.phone), contactType: "customer service", areaServed: "KE", availableLanguage: ["English", "Swahili"] }],
         ...(s.ppbLicence ? { hasCredential: { "@type": "EducationalOccupationalCredential", credentialCategory: "Pharmacy licence", name: `Pharmacy and Poisons Board licence ${s.ppbLicence}`, recognizedBy: { "@type": "GovernmentOrganization", name: "Pharmacy and Poisons Board (Kenya)", url: "https://pharmacyboardkenya.org" } } } : {}),
       },
+      ...(s.branch2Name
+        ? [{
+            "@type": "Pharmacy",
+            "@id": abs("/#pharmacy-2"),
+            name: s.branch2Name,
+            url: abs("/contact"),
+            ...(s.branch2Phone ? { telephone: tel(s.branch2Phone).replace(/^0/, "+254") } : {}),
+            address: { "@type": "PostalAddress", streetAddress: s.branch2Address, addressCountry: "KE" },
+            ...(s.branch2MapUrl ? { hasMap: s.branch2MapUrl } : {}),
+            parentOrganization: { "@id": org },
+          }]
+        : []),
       {
         "@type": "WebSite",
         "@id": abs("/#website"),

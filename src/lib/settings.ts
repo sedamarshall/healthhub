@@ -10,6 +10,12 @@ export const SETTING_DEFAULTS = {
   email: "info@healthhub.ke",
   address: "Off Shangai Rd, Athi River, Nairobi",
   whatsapp: "+254 704 191 509",
+  // Second shop (Admin → Settings → General). Leave the name empty to hide it.
+  branch2Name: "Health Hub Chemist Hatheru",
+  branch2Address: "Hatheru Rd, Paris Residence, Nairobi",
+  branch2Phone: "0748 953 325",
+  branch2Hours: "Open daily, 7:30 AM – 11 PM",
+  branch2MapUrl: "https://www.google.com/maps/search/?api=1&query=Health+Hub+Chemist+Hatheru",
   facebookUrl: "https://www.facebook.com/profile.php?id=61557605484864",
   instagramUrl: "https://www.instagram.com/healthhubke/",
   ppbLicence: process.env.PPB_LICENCE_NO || "",

@@ -53,7 +53,7 @@ export default async function SettingsPage({ params, searchParams }: { params: P
       {tab === "general" && (
         <div className="space-y-6">
           <ActionForm action={saveSettingsForm}>
-            <Keys keys={["storeName", "email", "phone", "address", "ppbLicence", "whatsapp", "facebookUrl", "instagramUrl"]} />
+            <Keys keys={["storeName", "email", "phone", "address", "ppbLicence", "whatsapp", "facebookUrl", "instagramUrl", "branch2Name", "branch2Address", "branch2Phone", "branch2Hours", "branch2MapUrl"]} />
             <Section title="Store Information">
               <div className="grid gap-5 sm:grid-cols-2">
                 <FInput label="Store name" name="storeName" defaultValue={s.storeName} required />
@@ -64,6 +64,15 @@ export default async function SettingsPage({ params, searchParams }: { params: P
                 <FInput label="WhatsApp number" name="whatsapp" defaultValue={s.whatsapp} />
                 <FInput label="Facebook page link" name="facebookUrl" type="url" defaultValue={s.facebookUrl} />
                 <FInput label="Instagram link" name="instagramUrl" type="url" defaultValue={s.instagramUrl} />
+              </div>
+            </Section>
+            <Section title="Second Shop">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <FInput label="Shop name (empty to hide)" name="branch2Name" defaultValue={s.branch2Name} />
+                <FInput label="Address" name="branch2Address" defaultValue={s.branch2Address} />
+                <FInput label="Phone number" name="branch2Phone" defaultValue={s.branch2Phone} />
+                <FInput label="Opening hours" name="branch2Hours" defaultValue={s.branch2Hours} />
+                <FInput label="Google Maps link" name="branch2MapUrl" type="url" defaultValue={s.branch2MapUrl} />
               </div>
             </Section>
             <SaveButtons saveLabel="Save Changes" />

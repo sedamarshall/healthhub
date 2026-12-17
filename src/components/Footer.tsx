@@ -75,6 +75,11 @@ export async function Footer() {
             <h3 className={col}>Contact Information</h3>
             <ul className="space-y-3 text-[15px] text-white/85">
               <li className="flex items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30"><PinIcon className="h-4 w-4" /></span> {st.address}</li>
+              {st.branch2Name && (
+                <li className="flex items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30"><PinIcon className="h-4 w-4" /></span>
+                  <span>{st.branch2Name.replace(st.storeName, "").trim() || st.branch2Name}: {st.branch2Address}{st.branch2Phone && <> · <a href={`tel:${st.branch2Phone.replace(/\s/g, "")}`} className="hover:text-accent">{st.branch2Phone}</a></>}</span>
+                </li>
+              )}
               <li className="flex items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30"><PhoneIcon className="h-4 w-4" /></span> <a href={`tel:${tel}`} className="hover:text-accent">Call / WhatsApp: {st.phone}</a></li>
               <li className="flex items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30"><MailIcon className="h-4 w-4" /></span> <a href={`mailto:${st.email}`} className="hover:text-accent">{st.email}</a></li>
             </ul>

@@ -16,8 +16,9 @@ export default async function ContactPage() {
     { icon: <PhoneIcon className="h-6 w-6" />, t: "Call us", v: s.phone, href: `tel:${tel}` },
     ...(s.whatsapp ? [{ icon: <HugeiconsIcon icon={WhatsappIcon} size={24} />, t: "WhatsApp", v: s.whatsapp, href: waLink(s.whatsapp) }] : []),
     { icon: <MailIcon className="h-6 w-6" />, t: "Email", v: s.email, href: `mailto:${s.email}` },
-    { icon: <PinIcon className="h-6 w-6" />, t: "Visit us", v: s.address },
+    { icon: <PinIcon className="h-6 w-6" />, t: s.branch2Name ? `Visit us: ${s.storeName}` : "Visit us", v: s.address },
   ];
+  const branch = s.branch2Name ? { name: s.branch2Name, address: s.branch2Address, phone: s.branch2Phone, hours: s.branch2Hours, map: s.branch2MapUrl } : null;
   return (
     <div className="container-x py-6">
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Contact" }]} />
@@ -33,6 +34,18 @@ export default async function ContactPage() {
               </div>
             </div>
           ))}
+          {branch && (
+            <div className="flex items-start gap-4 rounded-2xl border border-line p-6">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700"><PinIcon className="h-6 w-6" /></span>
+              <div className="space-y-1">
+                <p className="font-heading text-lg font-bold">Visit us: {branch.name}</p>
+                {branch.address && <p className="text-muted">{branch.address}</p>}
+                {branch.phone && <p><a href={`tel:${branch.phone.replace(/\s/g, "")}`} className="text-muted hover:text-brand-600">Call {branch.phone}</a></p>}
+                {branch.hours && <p className="text-muted">{branch.hours}</p>}
+                {branch.map && <a href={branch.map} target="_blank" rel="noopener noreferrer" className="inline-block pt-1 font-semibold text-brand-600 hover:underline">Get directions</a>}
+              </div>
+            </div>
+          )}
           <SocialLinks s={s} btn="bg-brand-100 text-brand-700 hover:bg-brand-600 hover:text-white" />
           <p className="rounded-2xl bg-well p-5 text-sm text-muted">Questions about a medicine? Our pharmacists can advise you on dosage, interactions and alternatives.</p>
         </div>

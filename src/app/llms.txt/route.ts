@@ -31,6 +31,7 @@ export async function GET() {
     "## Key facts",
     `- Location: ${s.address}, Kenya`,
     `- Phone / WhatsApp: ${s.phone}`,
+    ...(s.branch2Name ? [`- Second shop: ${s.branch2Name}, ${s.branch2Address}${s.branch2Phone ? `, phone ${s.branch2Phone}` : ""}${s.branch2Hours ? ` (${s.branch2Hours})` : ""}`] : []),
     `- Email: ${s.email}`,
     ...(s.ppbLicence ? [`- Licensed by the Pharmacy and Poisons Board (Kenya), licence ${s.ppbLicence}`] : []),
     "- Delivery: same-day in Nairobi and countrywide shipping across Kenya",
