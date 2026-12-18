@@ -150,7 +150,20 @@ export async function categoryCoverImages(): Promise<Map<number, string>> {
                         WHERE hc.productId = p.id AND h.slug IN (${Prisma.join(HOME_HIDDEN_CATEGORIES)}))
         ${Prisma.join(HOME_HIDDEN_NAMES.map((n) => Prisma.sql`AND p.name NOT LIKE ${`%${n}%`}`), " ")}
     ) WHERE rn = 1`;
-  return new Map(rows.map((r) => [Number(r.categoryId), r.url]));
+  const covers = new Map(rows.map((r) => [Number(r.categoryId), r.url]));
+  // A product chosen on the category's edit page wins over the automatic pick.
+  const chosen = await prisma.category.findMany({ where: { coverSku: { not: null } }, select: { id: true, coverSku: true } });
+  if (chosen.length) {
+    const photos = await prisma.product.findMany({
+      where: { status: "active", sku: { in: chosen.map((c) => c.coverSku!) } },
+      select: { sku: true, images: { take: 1, orderBy: { position: "asc" }, select: { url: true } } },
+    });
+    for (const c of chosen) {
+      const url = photos.find((p) => p.sku === c.coverSku)?.images[0]?.url;
+      if (url) covers.set(c.id, url);
+    }
+  }
+  return covers;
 }
 
 export type DirectoryCategory = { id: number; name: string; slug: string; parentId: number | null; topId: number; depth: number; position: number; count: number; image: string | null };

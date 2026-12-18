@@ -18,6 +18,7 @@ model Category {
   slug       String            @unique
   position   Int               @default(0)
   isActive   Boolean           @default(true)
+  coverSku   String? // product whose photo is the category's picture; empty = best-stocked product
   products   ProductCategory[]
   conditions ConditionCategory[]
 

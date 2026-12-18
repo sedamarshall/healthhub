@@ -228,7 +228,8 @@ export async function saveCategory(_prev: FormState, form: FormData): Promise<Fo
   }
   let slug = slugify(String(form.get("slug") || name));
   if (await prisma.category.findFirst({ where: { slug, NOT: id ? { id } : undefined } })) slug = `${slug}-${Date.now().toString().slice(-4)}`;
-  const data = { name, slug, parentId, isActive: form.get("isActive") === "on", position: Number(form.get("position")) || 0 };
+  const coverSku = String(form.get("coverSku") ?? "").split(",")[0].trim().toUpperCase().slice(0, 40) || null;
+  const data = { name, slug, parentId, isActive: form.get("isActive") === "on", position: Number(form.get("position")) || 0, coverSku };
   if (id) await prisma.category.update({ where: { id }, data });
   else await prisma.category.create({ data });
   revalidatePath("/", "layout");
