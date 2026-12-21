@@ -1,6 +1,7 @@
 import { saveProduct } from "../actions";
 import { FInput, FSelect, FTextarea, ModuleHeader, Section, StatusPill, Toggle } from "../ui/kit";
 import { ActionForm, SaveButtons, UploadBox } from "../ui/kit-client";
+import { RichTextEditor } from "../ui/RichTextEditor";
 import { CategoryPicker } from "./CategoryPicker";
 import { DiscountCard } from "./DiscountCard";
 import { TagPicker } from "./TagPicker";
@@ -62,7 +63,7 @@ export function ProductForm({
             <datalist id="brand-list">{brands.map((b) => <option key={b} value={b} />)}</datalist>
           </div>
           <FInput label="SKU (auto if empty)" name="sku" defaultValue={values.sku} />
-          <FTextarea label="Description (HTML allowed: <p>, <ul>, <li>, <strong>)" name="descriptionHtml" rows={6} defaultValue={values.descriptionHtml} className="sm:col-span-2" />
+          <RichTextEditor label="Description" name="descriptionHtml" rows={8} defaultValue={values.descriptionHtml} className="sm:col-span-2" />
         </div>
       </Section>
 

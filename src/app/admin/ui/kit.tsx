@@ -172,7 +172,7 @@ export function FTextarea({ label, name, className = "", rows = 4, ...rest }: Re
   const id = `f-${name}`;
   return (
     <div className={`relative ${className}`}>
-      <textarea id={id} name={name} rows={rows} placeholder=" " className={`${field} h-auto rounded-2xl pt-5`} {...rest} />
+      <textarea id={id} name={name} rows={rows} placeholder=" " className={`${field.replace("rounded-full", "rounded-2xl")} h-auto pt-5`} {...rest} />
       <label htmlFor={id} className={floatLabel.replace("peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2", "peer-placeholder-shown:top-6 peer-placeholder-shown:-translate-y-1/2")}>{label}</label>
     </div>
   );
