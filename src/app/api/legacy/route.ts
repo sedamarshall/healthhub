@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
   if (route === "product/special") return go("/search?sort=popular");
   if (route === "information/information") {
     // OpenCart's standard information pages: 3 Privacy, 4 About, 5 Terms, 6 Delivery
-    const page: Record<string, string> = { "3": "/privacy-policy", "4": "/about-us", "5": "/terms", "6": "/faq" };
+    const page: Record<string, string> = { "3": "/privacy-policy", "4": "/about-us", "5": "/terms", "6": "/shipping-policy" };
     return go(page[sp.get("information_id") ?? ""] ?? "/");
   }
   return go("/");

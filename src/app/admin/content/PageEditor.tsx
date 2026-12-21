@@ -8,6 +8,8 @@ const LABELS: Record<string, { name: string; title: string; content: string }> =
   faq: { name: "FAQ", title: "Question", content: "Answer (HTML allowed: <p>, <ul>, <strong>)" },
   privacy: { name: "Privacy Policy", title: "Title", content: "Details (HTML allowed)" },
   terms: { name: "Terms & Condition", title: "Title", content: "Details (HTML allowed)" },
+  returns: { name: "Return & Refund Policy section", title: "Title", content: "Details (HTML allowed)" },
+  shipping: { name: "Shipping Policy section", title: "Title", content: "Details (HTML allowed)" },
   about: { name: "About Us section", title: "Title", content: "Details (HTML allowed)" },
 };
 

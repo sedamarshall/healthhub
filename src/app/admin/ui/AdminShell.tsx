@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { RAbandonedCart, RAdmin, RCategory, RCoupon, RCustomer, RDashboard, RFaq, RFlashSales, RGeneralSettings, RHeaderChat, RHeaderChevron, RHeaderMenu, RHomePage, RInbox, RInventory, RMenuLogout, RMenuProfile, ROrders, RPaymentApi, RPrivacy, RProduct, RRefunds, RSalesReports, RSeoSettings, RShopSettings, RSupport, RTerms, RTopProducts, RTransactions } from "./ref-icons";
+import { RAbandonedCart, RAdmin, RCategory, RCoupon, RCustomer, RDashboard, RFaq, RFlashSales, RGeneralSettings, RHeaderChat, RHeaderChevron, RHeaderMenu, RHomePage, RInbox, RInventory, RMenuLogout, RMenuProfile, ROrders, RPaymentApi, RPrivacy, RProduct, RRefunds, RSalesReports, RSeoSettings, RShipping, RShopSettings, RSupport, RTerms, RTopProducts, RTransactions } from "./ref-icons";
 import { NotificationBell } from "./NotificationBell";
 import { NavProgress } from "./NavProgress";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -115,6 +115,8 @@ export function AdminShell({
         { label: "FAQ", href: "/admin/content/faq", icon: <RFaq />, admin: true },
         { label: "Privacy Policy", href: "/admin/content/privacy", icon: <RPrivacy />, admin: true },
         { label: "Terms & Condition", href: "/admin/content/terms", icon: <RTerms />, admin: true },
+        { label: "Return & Refund Policy", href: "/admin/content/returns", icon: <RRefunds />, admin: true },
+        { label: "Shipping Policy", href: "/admin/content/shipping", icon: <RShipping />, admin: true },
         { label: "About Us", href: "/admin/content/about", icon: <RSupport />, admin: true },
       ],
     },

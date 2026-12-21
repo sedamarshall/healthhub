@@ -266,12 +266,12 @@ export async function deleteFlashSale(f: FormData) {
   revalidateTag("catalog");
 }
 
-// ---------------- Content pages (FAQ, privacy, terms) ----------------
+// ---------------- Content pages (FAQ, privacy, terms, returns, shipping, about) ----------------
 export async function savePage(_p: FormState, f: FormData): Promise<FormState> {
   await requireStaff(["admin"]);
   const id = Number(f.get("id")) || null;
   const kind = String(f.get("kind"));
-  if (!["faq", "privacy", "terms", "about"].includes(kind)) return { error: "Unknown page type" };
+  if (!["faq", "privacy", "terms", "returns", "shipping", "about"].includes(kind)) return { error: "Unknown page type" };
   const title = String(f.get("title") ?? "").trim();
   const content = sanitizeHtml(String(f.get("content") ?? ""));
   if (title.length < 2 || content.length < 2) return { error: kind === "faq" ? "Enter a question and an answer" : "Enter a title and details" };

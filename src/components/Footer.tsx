@@ -50,6 +50,8 @@ export async function Footer() {
               <li><Link href="/faq" className={link}><ChevronRight className="h-3.5 w-3.5" /> FAQ</Link></li>
               <li><Link href="/privacy-policy" className={link}><ChevronRight className="h-3.5 w-3.5" /> Privacy Policy</Link></li>
               <li><Link href="/terms" className={link}><ChevronRight className="h-3.5 w-3.5" /> Terms & Conditions</Link></li>
+              <li><Link href="/shipping-policy" className={link}><ChevronRight className="h-3.5 w-3.5" /> Shipping Policy</Link></li>
+              <li><Link href="/return-refund-policy" className={link}><ChevronRight className="h-3.5 w-3.5" /> Return & Refund Policy</Link></li>
             </ul>
           </div>
           <div>

@@ -48,6 +48,8 @@ export async function GET() {
     `- [About us](${url("/about-us")})`,
     `- [Contact](${url("/contact")})`,
     `- [Track an order](${url("/track-order")})`,
+    `- [Shipping policy](${url("/shipping-policy")})`,
+    `- [Return and refund policy](${url("/return-refund-policy")})`,
     "",
     "## Categories",
     ...categories.map((c) => `- [${c.name}](${url(`/c/${c.slug}`)})`),

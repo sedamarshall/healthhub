@@ -11,6 +11,8 @@ const META: Record<string, { title: string; create: string; head: string[] }> = 
   faq: { title: "FAQ", create: "Create FAQ", head: ["ID", "FAQ Question", "FAQ Answer", "Sort", "Status", "Action"] },
   privacy: { title: "Privacy Policy", create: "Create Privacy Policy", head: ["ID", "Title", "Details", "Short Order", "Status", "Action"] },
   terms: { title: "Terms & Condition", create: "Create Terms", head: ["ID", "Title", "Details", "Short Order", "Status", "Action"] },
+  returns: { title: "Return & Refund Policy", create: "Create Section", head: ["ID", "Title", "Details", "Short Order", "Status", "Action"] },
+  shipping: { title: "Shipping Policy", create: "Create Section", head: ["ID", "Title", "Details", "Short Order", "Status", "Action"] },
   about: { title: "About Us", create: "Create Section", head: ["ID", "Title", "Details", "Short Order", "Status", "Action"] },
 };
 const PER = 10;

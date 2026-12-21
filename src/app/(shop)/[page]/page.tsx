@@ -10,6 +10,8 @@ const PAGES: Record<string, { kind: string; title: string; description: string }
   faq: { kind: "faq", title: "Frequently Asked Questions", description: "Answers about ordering medicines online, prescriptions, delivery across Kenya, M-Pesa payment and returns at Health Hub Chemist." },
   "privacy-policy": { kind: "privacy", title: "Privacy Policy", description: "How Health Hub Chemist collects, uses and protects your personal and health information." },
   terms: { kind: "terms", title: "Terms & Conditions", description: "The terms for buying medicines and health products from Health Hub Chemist online." },
+  "return-refund-policy": { kind: "returns", title: "Return & Refund Policy", description: "When and how you can return products bought from Health Hub Chemist, and how refunds are paid." },
+  "shipping-policy": { kind: "shipping", title: "Shipping Policy", description: "Delivery areas, times and charges for orders from Health Hub Chemist across Kenya." },
   "about-us": { kind: "about", title: "About Us", description: "Health Hub Chemist is a licensed Kenyan pharmacy selling genuine medicines, vitamins and health products online, with delivery across Kenya." },
 };
 
