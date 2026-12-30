@@ -11,7 +11,6 @@ export const STORE = {
  *  would send visitors to localhost. */
 export const siteUrl = (path: string) => new URL(path, STORE.appUrl);
 
-export const ADDRESS_TYPES = ["Home Address", "Office Address", "Others"];
 
 export const ORDER_STATUS_LABEL: Record<string, string> = {
   awaiting_rx: "Awaiting pharmacist review",

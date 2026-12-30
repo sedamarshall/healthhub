@@ -1,11 +1,12 @@
 "use client";
 
-import { COUNTIES } from "@/lib/counties";
+import type { AddressDetails } from "@/lib/address";
 import { keepFields } from "@/lib/keep-form";
 
 import { useActionState } from "react";
 import { changePassword, saveAddress, updateProfile, type AccountState } from "@/app/actions/account";
-import { Field, FieldSelect } from "./Field";
+import { AddressFields } from "./AddressFields";
+import { Field } from "./Field";
 
 
 function Msg({ s }: { s: AccountState }) {
@@ -46,25 +47,11 @@ export function PasswordForm() {
   );
 }
 
-export function AddressForm({ v, types }: { v: { county?: string | null; town?: string | null; area?: string | null; street?: string | null; apartment?: string | null; addressType?: string | null }; types: string[] }) {
+export function AddressForm({ county, d }: { county: string | null; d: Partial<AddressDetails> }) {
   const [s, action, pending] = useActionState<AccountState, FormData>(saveAddress, {});
   return (
     <form onSubmit={keepFields(action)} className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FieldSelect label="County" name="county" defaultValue={v.county ?? "Nairobi"}>
-          {COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </FieldSelect>
-        {/* One "Location" line, as at checkout. Older saved addresses (town, estate, street, apartment) are joined into it. */}
-        <Field label="Location (area, street, building)" name="street" required maxLength={200} defaultValue={[v.street, v.apartment, v.area, v.town].filter(Boolean).join(", ")} />
-      </div>
-      <div className="flex flex-wrap gap-x-8 gap-y-3">
-        {types.map((t, i) => (
-          <label key={t} className="flex cursor-pointer items-center gap-3 text-[15px]">
-            <input type="radio" name="addressType" value={t} defaultChecked={v.addressType ? v.addressType === t : i === 0} className="h-5 w-5 accent-[#a10fe4]" />
-            {t}
-          </label>
-        ))}
-      </div>
+      <AddressFields county={county} d={d} />
       <Msg s={s} />
       <button disabled={pending} className={btn}>{pending ? "Saving…" : "Save Address"}</button>
     </form>

@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { COUNTIES } from "@/lib/counties";
 import { COUPON_COOKIE, getCart, getCartCoupon, linkCartToUser } from "@/lib/cart";
 import { getSession, hashPassword, setSession } from "@/lib/auth";
 import { sniffType } from "@/lib/uploads";
@@ -15,13 +16,13 @@ import { allow, clientIp } from "@/lib/ratelimit";
 import { paymentMethods } from "@/lib/settings";
 import { evaluateCoupon } from "@/lib/coupons";
 import { getShippingOptions, shippingFee } from "@/lib/shipping";
+import { addressLine, readAddress, type AddressDetails } from "@/lib/address";
 import { canPurchase, normalizeKenyanPhone } from "@/lib/utils";
 import { notifyOrder, notifyWelcome } from "@/lib/notify";
 
 /** `step` tells the multi-step form which step to reopen for the error. */
 export type CheckoutState = { error?: string; step?: number; fields?: Record<string, string> };
 
-// Kenya has no postal addresses in practice: delivery needs only the county and a location line.
 const opt = (max: number) => z.string().trim().max(max).default("");
 const schema = z.object({
   account: z.enum(["guest", "register", "member"]).default("guest"),
@@ -29,8 +30,7 @@ const schema = z.object({
   lastName: z.string().trim().min(1, "Enter your last name").max(60),
   email: z.string().trim().email("Enter a valid email address"),
   phone: z.string().trim(),
-  address1: z.string().trim().min(1, "Enter your location").max(200),
-  county: z.string().trim().min(1, "Choose your county").max(60),
+  county: opt(60), // the rest of the address is checked by readAddress(), for deliveries only
   password: opt(200),
   confirm: opt(200),
   zone: z.string({ error: "Choose a delivery method" }).min(1, "Choose a delivery method"),
@@ -41,8 +41,8 @@ const schema = z.object({
 
 /** Which checkout step a field lives on (so an error reopens that step). */
 const STEP_OF: Record<string, number> = {
-  firstName: 2, lastName: 2, email: 2, phone: 2, address1: 2, county: 2, password: 2, confirm: 2,
-  zone: 3, notes: 3, payMethod: 4, agree: 4,
+  firstName: 2, lastName: 2, email: 2, phone: 2, password: 2, confirm: 2,
+  zone: 3, county: 3, notes: 3, payMethod: 4, agree: 4,
 };
 
 const RX_TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -67,6 +67,15 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   const zone = (await getShippingOptions()).find((z) => z.id === d.zone);
   if (!zone) return { error: "Choose a delivery method", step: 3, fields };
   const pickup = !zone.needsAddress;
+  // Collection orders need no address at all.
+  let address: AddressDetails | null = null;
+  if (!pickup) {
+    if (!COUNTIES.includes(d.county)) return { error: "Choose your county", step: 3, fields };
+    const a = readAddress(input);
+    if (a.error !== undefined) return { error: a.error, step: 3, fields };
+    address = a.details;
+  }
+  const saved = address && { county: d.county, town: null, area: null, street: addressLine(address), apartment: null, addressDetails: JSON.stringify(address) };
   const phone = normalizeKenyanPhone(d.phone);
   if (!phone) return { error: "Enter a valid Safaricom/Airtel number, e.g. 0712 345 678", step: 2, fields };
   if (d.agree !== "1") return { error: "Please agree to the Terms & Conditions", step: 4, fields };
@@ -133,7 +142,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
         email: d.email.toLowerCase(),
         phone,
         passwordHash: await hashPassword(d.password),
-        county: d.county, street: d.address1,
+        ...saved,
       },
     });
     notifyWelcome(user);
@@ -163,7 +172,8 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
         phone,
         county: pickup ? "-" : d.county,
         town: pickup ? zone.title : "",
-        address: pickup ? zone.title : d.address1,
+        address: address ? addressLine(address) : zone.title,
+        addressDetails: address && JSON.stringify(address),
         notes: d.notes || null,
         deliveryZone: zone.title,
         subtotal: cart.subtotal,
@@ -190,9 +200,9 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
     throw e;
   }
   notifyOrder(created.id, cart.hasRx ? "rx_pending" : "placed");
-  if (session && !wantsAccount) {
+  if (session && !wantsAccount && saved) {
     // remember the location for next time
-    await prisma.user.update({ where: { id: session.uid }, data: { county: d.county, town: null, street: d.address1, apartment: null } });
+    await prisma.user.update({ where: { id: session.uid }, data: saved });
   }
   (await cookies()).delete(COUPON_COOKIE);
 

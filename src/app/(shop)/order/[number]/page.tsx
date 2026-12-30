@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DeliveryDetails } from "@/components/DeliveryDetails";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -117,6 +118,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
               <p>0{order.phone.slice(3)}</p>
               <p>{order.email}</p>
               <p>{order.address}{order.town ? `, ${order.town}` : ""}{order.county !== "-" ? `, ${order.county}` : ""}</p>
+              <DeliveryDetails json={order.addressDetails} linkClass="font-semibold text-brand-600 underline" />
               <p className="pt-2 font-semibold text-ink">{order.deliveryZone}</p>
               {order.deliverySlot && <p>Preferred time: {order.deliverySlot}</p>}
             </div>

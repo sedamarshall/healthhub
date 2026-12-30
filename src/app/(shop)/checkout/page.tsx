@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { paymentMethods } from "@/lib/settings";
 import { evaluateCoupon } from "@/lib/coupons";
 import { getShippingOptions } from "@/lib/shipping";
+import { savedAddress } from "@/lib/address";
 import { kes, saleActive } from "@/lib/utils";
 import { CheckoutForm } from "@/components/CheckoutForm";
 import { CouponForm } from "@/components/CartLine";
@@ -41,7 +42,7 @@ export default async function CheckoutPage() {
         hasRx={cart.hasRx}
         noPayment={!methods.ipay}
         payMethods={methods}
-        defaults={{ firstName: firstName || undefined, lastName: rest.join(" ") || undefined, email: user?.email, phone: user?.phone ? `0${user.phone.slice(3)}` : undefined, county: user?.county ?? undefined, city: user?.town ?? undefined, address1: user?.street ?? undefined }}
+        defaults={{ firstName: firstName || undefined, lastName: rest.join(" ") || undefined, email: user?.email, phone: user?.phone ? `0${user.phone.slice(3)}` : undefined, county: user?.county ?? undefined, address: savedAddress(user) }}
         signedIn={user ? { name: user.name, email: user.email } : null}
         couponSlot={<CouponForm applied={coupon?.ok ? coupon.code : undefined} />}
       />

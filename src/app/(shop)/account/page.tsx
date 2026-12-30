@@ -5,10 +5,11 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { logout } from "@/app/actions/auth";
-import { ADDRESS_TYPES, ORDER_STATUS_LABEL } from "@/lib/config";
+import { ORDER_STATUS_LABEL } from "@/lib/config";
 import { kes } from "@/lib/utils";
 import { Breadcrumbs } from "@/components/Listing";
 import { WishlistPage } from "@/components/Wishlist";
+import { savedAddress } from "@/lib/address";
 import { AddressForm, PasswordForm, ProfileForm } from "@/components/AccountForms";
 
 export const metadata: Metadata = { title: "My Account", robots: { index: false } };
@@ -225,7 +226,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           {tab === "address" && (
             <div className="rounded-2xl border border-line">
               <h1 className="rounded-t-2xl bg-well px-5 py-4 font-heading text-lg font-bold sm:px-6 sm:text-xl">My Address</h1>
-              <div className="p-5 sm:p-6"><AddressForm v={user} types={ADDRESS_TYPES} /></div>
+              <div className="p-5 sm:p-6"><AddressForm county={user.county} d={savedAddress(user)} /></div>
             </div>
           )}
 

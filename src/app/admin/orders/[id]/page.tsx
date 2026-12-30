@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DeliveryDetails } from "@/components/DeliveryDetails";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
@@ -164,8 +165,9 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
           <Section title="Delivery">
             <div className="space-y-1 text-sm">
               <p className="font-medium">{order.deliveryZone}</p>
-              <p className="text-[#495057]">{order.address}, {order.town}{order.county !== "-" ? `, ${order.county}` : ""}</p>
+              <p className="text-[#495057]">{order.address}{order.town && order.town !== order.address ? `, ${order.town}` : ""}{order.county !== "-" ? `, ${order.county}` : ""}</p>
               {order.addressType && <p className="text-[#495057]">{order.addressType}</p>}
+              <DeliveryDetails json={order.addressDetails} linkClass="font-medium text-[#a10fe4] underline" />
               {order.deliverySlot && <p className="text-[#495057]">Preferred time: {order.deliverySlot}</p>}
               {order.notes && <p className="mt-2 rounded-xl bg-[#f9fafb] p-3">Note: {order.notes}</p>}
             </div>

@@ -2,6 +2,7 @@ import "server-only";
 import nodemailer from "nodemailer";
 import { STORE } from "./config";
 import { getSettings, type Settings } from "./settings";
+import { parseDetails } from "./address";
 import { kes } from "./utils";
 
 /**
@@ -88,6 +89,7 @@ export type OrderLike = {
   county: string; town: string; address: string; deliveryZone: string; deliveryFee: number;
   subtotal: number; discount: number; couponCode: string | null; total: number; status: string; paymentStatus: string;
   notes?: string | null;
+  addressDetails?: string | null;
   items: { name: string; qty: number; price: number }[];
 };
 
@@ -101,7 +103,9 @@ function orderSummary(o: OrderLike) {
   const items = o.items
     .map((i) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eef0f2;font-size:14px">${esc(i.name)} <span style="color:#637381">× ${i.qty}</span></td><td align="right" style="padding:10px 0;border-bottom:1px solid #eef0f2;font-size:14px;white-space:nowrap">${kes(i.price * i.qty)}</td></tr>`)
     .join("");
-  const where = isPickup(o) ? `${esc(o.deliveryZone)}` : `${esc(o.address)}${o.town ? `, ${esc(o.town)}` : ""}${o.county && o.county !== "-" ? `, ${esc(o.county)}` : ""}<br><span style="color:#637381">${esc(o.deliveryZone)}</span>`;
+  const d = parseDetails(o.addressDetails);
+  const more = d ? `${d.altPhone ? `<br>Alternative phone: 0${esc(d.altPhone.slice(3))}` : ""}${d.instructions ? `<br>Instructions: ${esc(d.instructions)}` : ""}${d.mapUrl ? `<br><a href="${esc(d.mapUrl)}">Open location in Google Maps</a>` : ""}` : "";
+  const where = isPickup(o) ? `${esc(o.deliveryZone)}` : `${esc(o.address)}${o.town ? `, ${esc(o.town)}` : ""}${o.county && o.county !== "-" ? `, ${esc(o.county)}` : ""}${more}<br><span style="color:#637381">${esc(o.deliveryZone)}</span>`;
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;border:1px solid #eef0f2;border-radius:12px">
     <tr><td style="padding:14px 18px;background:#f9fafb;border-radius:12px 12px 0 0;font-size:14px"><b>Order #${esc(o.number)}</b></td></tr>
@@ -298,7 +302,9 @@ export const EMAIL_CATALOGUE: { key: string; group: "Customer: orders" | "Custom
 /** Sample data for previews. */
 export const SAMPLE_ORDER: OrderLike = {
   number: "HH2611240001", accessToken: "preview", name: "Jane Wanjiku", email: "jane@example.com", phone: "254712345678",
-  county: "Nairobi", town: "Westlands", address: "Mpaka Road, Apt 4B", deliveryZone: "Flat Shipping Rate", deliveryFee: 250,
+  county: "Nairobi", town: "", address: "Unit 4B, Floor 3, Acacia Court, Mpaka Road, near Sarit Centre, Westlands",
+  addressDetails: JSON.stringify({ propertyType: "apartment", altPhone: "254711000000", instructions: "Use Gate B, call on arrival", mapUrl: "https://www.google.com/maps/search/?api=1&query=-1.261235,36.802346" }),
+  deliveryZone: "Flat Shipping Rate", deliveryFee: 250,
   subtotal: 3590, discount: 0, couponCode: null, total: 3840, status: "pending_payment", paymentStatus: "unpaid", notes: "Please call before delivery.",
   items: [{ name: "Cetaphil Daily Defense Moisturiser SPF 50+ 50g", qty: 1, price: 3590 }],
 };

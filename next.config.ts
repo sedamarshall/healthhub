@@ -10,13 +10,17 @@ import type { NextConfig } from "next";
  * - form-action allows iPay's hosted payment page.
  * - Dev mode needs 'unsafe-eval' for hot reload.
  */
+// The checkout map (NEXT_PUBLIC_GOOGLE_MAPS_KEY) loads from Google. Without a key these addresses stay blocked.
+const maps = (sources: string) => (process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ? ` ${sources}` : "");
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com${maps("https://maps.googleapis.com")}${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
+  `style-src 'self' 'unsafe-inline'${maps("https://fonts.googleapis.com")}`,
   "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' https://challenges.cloudflare.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net",
+  `font-src 'self' data:${maps("https://fonts.gstatic.com")}`,
+  `worker-src 'self'${maps("blob:")}`,
+  `connect-src 'self' https://challenges.cloudflare.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net${maps("https://*.googleapis.com https://*.gstatic.com data: blob:")}`,
   "frame-src 'self' https://challenges.cloudflare.com",
   "frame-ancestors 'self'",
   "form-action 'self' https://payments.ipayafrica.com",
@@ -46,7 +50,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" }, // microphone: voice search
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(self)" }, // microphone: voice search; geolocation: delivery pin
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
           { key: "Content-Security-Policy", value: csp },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { COUNTIES } from "@/lib/counties";
+import { addressLine, type AddressDetails } from "@/lib/address";
 import { keepFields } from "@/lib/keep-form";
 
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -8,13 +8,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { placeOrder, type CheckoutState } from "@/app/actions/checkout";
 import { login, type AuthState } from "@/app/actions/auth";
-import { Field, FieldArea, FieldSelect } from "./Field";
+import { AddressFields } from "./AddressFields";
+import { Field, FieldArea } from "./Field";
 import { Turnstile } from "@/components/Turnstile";
 import { kes } from "@/lib/utils";
 
 type Zone = { id: string; group: string; title: string; note: string; fee: number; needsAddress: boolean };
 type Line = { id: number; name: string; qty: number; unit: string; was?: string; image?: string; rx: boolean };
-type Defaults = { firstName?: string; lastName?: string; email?: string; phone?: string; county?: string; city?: string; address1?: string };
+type Defaults = { firstName?: string; lastName?: string; email?: string; phone?: string; county?: string; address?: Partial<AddressDetails> };
 
 
 const PAY: { id: "ipay"; label: string; badge: React.ReactNode; text: string }[] = [
@@ -160,7 +161,7 @@ export function CheckoutForm({
 
   const bill = (k: string) => snap[k] ?? "";
   const billName = `${bill("firstName")} ${bill("lastName")}`.trim();
-  const billAddr = [bill("address1"), bill("county")].filter(Boolean).join(", ");
+  const billAddr = [addressLine(snap as Partial<AddressDetails>), bill("county")].filter(Boolean).join(", ");
   const payLabel = noPayment ? "Pay later (we'll call you)" : PAY.find((p) => p.id === pay)?.label ?? "Pay later";
   const v = (k: string, d?: string) => f[k] ?? d;
 
@@ -191,7 +192,7 @@ export function CheckoutForm({
 
           <div data-step="2">
             <Step n={2} title={account === "register" && !signedIn ? "Account & Your Details" : "Your Details"} current={step === 2} done={done(2)} onEdit={() => edit(2)}
-              summary={<>{billName}{bill("phone") && ` · ${bill("phone")}`}{bill("email") && ` · ${bill("email")}`}<br />{billAddr}</>}>
+              summary={<>{billName}{bill("phone") && ` · ${bill("phone")}`}{bill("email") && ` · ${bill("email")}`}</>}>
               <h6 className="mb-4 text-base font-semibold text-ink">Your Personal Details</h6>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="First Name" name="firstName" required autoComplete="given-name" maxLength={60} defaultValue={v("firstName", defaults.firstName)} />
@@ -208,19 +209,12 @@ export function CheckoutForm({
                   </div>
                 </>
               )}
-              <h6 className="mb-4 mt-6 text-base font-semibold text-ink">Your Location</h6>
-              <div className="grid grid-cols-1 gap-4">
-                <FieldSelect label="County" name="county" required defaultValue={v("county", defaults.county ?? "Nairobi")}>
-                  {COUNTIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </FieldSelect>
-                <Field label="Location (area, street, building)" name="address1" required autoComplete="street-address" maxLength={200} defaultValue={v("address1", [defaults.address1, defaults.city].filter(Boolean).join(", ") || undefined)} />
-              </div>
               {nextBtn(2)}
             </Step>
           </div>
 
           <div data-step="3">
-            <Step n={3} title="Delivery Method" current={step === 3} done={done(3)} onEdit={() => edit(3)} summary={`${z.title} · ${fee === 0 ? (z.fee === 0 ? kes(0) : "Free") : kes(fee)}`}>
+            <Step n={3} title="Delivery" current={step === 3} done={done(3)} onEdit={() => edit(3)} summary={<>{z.title} · {kes(fee)}{z.needsAddress && <><br />{billAddr}</>}</>}>
               <p className="mb-4 text-sm text-muted">Please select the preferred shipping method to use on this order.</p>
               {zones.length === 0 && <p className="rounded-xl bg-accent-soft p-3 text-sm">Delivery isn&apos;t available online right now. Please call us to complete your order.</p>}
               <div className="grid grid-cols-1 gap-5">
@@ -238,6 +232,10 @@ export function CheckoutForm({
                   </div>
                 ))}
               </div>
+              {/* Only deliveries need an address. Disabled fields aren't checked or sent, and keep what was typed. */}
+              <fieldset disabled={!z.needsAddress} className={z.needsAddress ? "mt-6 border-t border-line pt-6" : "hidden"}>
+                <AddressFields county={v("county", defaults.county)} d={{ ...defaults.address, ...(state.fields as Partial<AddressDetails> | undefined) }} mapPin={f.mapPin} />
+              </fieldset>
               <p className="mb-3 mt-6 font-semibold text-ink">Add Comments About Your Order</p>
               <FieldArea label="Comments (optional)" name="notes" rows={3} maxLength={500} defaultValue={v("notes")} />
               {nextBtn(3)}
@@ -301,8 +299,8 @@ export function CheckoutForm({
                 </table>
               </div>
               <dl className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
-                <div><dt className="text-muted">Billing</dt><dd className="mt-1 text-ink">{billName}<br />{billAddr}</dd></div>
-                <div><dt className="text-muted">Delivery</dt><dd className="mt-1 text-ink">{z.needsAddress ? billAddr : z.title}</dd></div>
+                <div><dt className="text-muted">Contact</dt><dd className="mt-1 text-ink">{billName}<br />{bill("phone")}</dd></div>
+                <div><dt className="text-muted">Delivery</dt><dd className="mt-1 text-ink">{z.title}{z.needsAddress && <><br />{billAddr}</>}</dd></div>
                 <div><dt className="text-muted">Payment</dt><dd className="mt-1 text-ink">{payLabel}</dd></div>
               </dl>
               <div className="mt-6 flex flex-col items-end gap-2">

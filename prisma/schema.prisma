@@ -117,6 +117,7 @@ model User {
   street              String?
   apartment           String?
   addressType         String?
+  addressDetails      String? // saved delivery address as JSON (see src/lib/address.ts); street holds the one-line version
   notificationsSeenAt DateTime? // staff: when the order notifications were last read
   avatar              String? // profile picture (/uploads/...)
   sessionVersion      Int            @default(0) // bumped to sign the user out everywhere (password change, deactivation, role change)
@@ -175,6 +176,7 @@ model Order {
   total         Int
   deliverySlot  String?
   addressType   String?
+  addressDetails String? // structured address as JSON (see src/lib/address.ts); address holds the one-line version
   status        String // awaiting_rx | pending_payment | paid | processing | shipped | delivered | cancelled
   paymentStatus String        @default("unpaid") // unpaid | pending | paid | failed
   rxStatus      String        @default("not_required") // not_required | pending | approved | rejected

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import { parseDetails } from "@/lib/address";
 import { getSession } from "@/lib/auth";
 
 const csv = (rows: (string | number | null | undefined | Date)[][]) =>
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
     }
     case "orders": {
       const os = await prisma.order.findMany({ where: { ...(sp.get("status") ? { status: sp.get("status")! } : {}) }, orderBy: { createdAt: "desc" }, include: { items: true } });
-      rows = [["number", "date", "customer", "phone", "email", "items", "subtotal", "discount", "delivery", "total", "payment", "status", "zone", "town"], ...os.map((o) => [o.number, o.createdAt, o.name, o.phone, o.email, o.items.reduce((a, i) => a + i.qty, 0), o.subtotal, o.discount, o.deliveryFee, o.total, o.paymentStatus, o.status, o.deliveryZone, o.town])];
+      rows = [["number", "date", "customer", "phone", "email", "items", "subtotal", "discount", "delivery", "total", "payment", "status", "zone", "town", "county", "address", "alt_phone", "instructions", "map"], ...os.map((o) => [o.number, o.createdAt, o.name, o.phone, o.email, o.items.reduce((a, i) => a + i.qty, 0), o.subtotal, o.discount, o.deliveryFee, o.total, o.paymentStatus, o.status, o.deliveryZone, o.town, o.county, o.address, ...(({ altPhone, instructions, mapUrl }) => [altPhone, instructions, mapUrl])(parseDetails(o.addressDetails) ?? { altPhone: "", instructions: "", mapUrl: "" })])];
       break;
     }
     case "sales": {

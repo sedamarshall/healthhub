@@ -6,7 +6,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getSession, hashPassword, setSession } from "@/lib/auth";
 import { normalizeKenyanPhone } from "@/lib/utils";
-import { ADDRESS_TYPES } from "@/lib/config";
+import { addressLine, readAddress } from "@/lib/address";
+import { COUNTIES } from "@/lib/counties";
 
 export type AccountState = { error?: string; ok?: string };
 
@@ -34,12 +35,13 @@ export async function updateProfile(_p: AccountState, f: FormData): Promise<Acco
 export async function saveAddress(_p: AccountState, f: FormData): Promise<AccountState> {
   const s = await getSession();
   if (!s) return { error: "Please sign in again" };
-  const g = (k: string) => String(f.get(k) ?? "").trim().slice(0, 200) || null;
-  if (!g("street")) return { error: "Enter your location" };
-  const addressType = g("addressType");
+  const county = String(f.get("county") ?? "");
+  if (!COUNTIES.includes(county)) return { error: "Choose your county" };
+  const a = readAddress(Object.fromEntries(f.entries()));
+  if (a.error !== undefined) return { error: a.error };
   await prisma.user.update({
     where: { id: s.uid },
-    data: { county: g("county"), town: null, area: null, street: g("street"), apartment: null, addressType: addressType && ADDRESS_TYPES.includes(addressType) ? addressType : null },
+    data: { county, town: null, area: null, street: addressLine(a.details), apartment: null, addressType: null, addressDetails: JSON.stringify(a.details) },
   });
   revalidatePath("/account");
   return { ok: "Address saved. We'll use it at checkout." };
